@@ -26,6 +26,10 @@ The initial prototype will instrument one foot. Measurements will therefore desc
 
 Step counts alone give a limited picture of how we walk. They do not show when our feet touch or leave the ground, or how long each foot spends in the stance and swing phases. This information can help people understand their walking habits and may also be useful for those with walking difficulties or undergoing rehabilitation.  By combining pressure and motion sensing, the project explores how complementary information about foot loading and movement can help describe these aspects of gait. Our goal is to make these details easier to observe and understand through a wearable device that is practical for everyday use.
 
+![Gait cycle showing initial contact, lift-off, stance, and swing](images/gait-cycle.png)
+
+*Gait-cycle reference diagram. Source: [Wei et al. (2021), Fig. 1](https://doi.org/10.3389/fnbot.2021.704226), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Our prototype focuses on initial contact, lift-off, and stance/swing timing.*
+
 ### 3. System Block Diagram
 
 ![System block diagram of the wearable gait tracker](images/system-block-diagram.png)
@@ -179,3 +183,4 @@ Planned milestones (functionality to be achieved):
 
 ## References
 
+1. Wei, B., Ding, Z., Yi, C., Guo, H., Wang, Z., Zhu, J., and Jiang, F. (2021). [A Novel sEMG-Based Gait Phase-Kinematics-Coupled Predictor and Its Interaction With Exoskeletons](https://doi.org/10.3389/fnbot.2021.704226). *Frontiers in Neurorobotics, 15*, 704226. Figure 1, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
