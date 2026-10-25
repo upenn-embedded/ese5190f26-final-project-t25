@@ -2,13 +2,13 @@
 
 **Team Number:** 25
 
-**Team Name:**
+**Team Name:** GaitSense
 
-| Team Member Name | Email Address       |
-|------------------|---------------------|
-| [Name 1]         | [Email 1]           |
-| [Name 2]         | [Email 2]           |
-| [Name 3]         | [Email 3]           |
+| Team Member Name | Email Address                  |
+|------------------|--------------------------------|
+| Jian Dang        | dang1119@engineering.upenn.edu  |
+| Changyuan Lin    | lcy1020@engineering.upenn.edu   |
+| Yiyu Lu          | yiyulu@engineering.upenn.edu    |
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t25
 
