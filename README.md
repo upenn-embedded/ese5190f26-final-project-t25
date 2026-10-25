@@ -12,7 +12,7 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t25
 
-**GitHub Pages Website URL:** [for final submission]*
+**GitHub Pages Website URL:**
 
 ## Final Project Proposal
 
@@ -138,8 +138,6 @@ Planned milestones (functionality to be achieved):
 | MVP Demo | Demonstrate the core functions in a wearable prototype using a single firmware build; collect preliminary walking-trial evidence and identify remaining issues. | All members contribute to integrated testing, demonstration, and documentation. |
 | Final Demo | Tune detection for the final IMU location, complete Flash-data retrieval, refine the enclosure and wiring, validate requirements at different walking speeds, and rehearse a repeatable demonstration. | Subsystem owners complete their respective functions. All members contribute to validation, evidence organization, documentation, and presentation. |
 
-**This is the end of the Project Proposal section. The remaining sections will be filled out based on the milestone schedule.**
-
 ## Sprint Review #1
 
 ### Last week's progress
@@ -160,9 +158,6 @@ Planned milestones (functionality to be achieved):
 
 ## Final Report
 
-Don't forget to make the GitHub pages public website!
-If you’ve never made a GitHub pages website before, you can follow this webpage (though, substitute your final project repository for the GitHub username one in the quickstart guide):  [https://docs.github.com/en/pages/quickstart](https://docs.github.com/en/pages/quickstart)
-
 ### 1. Video
 
 ### 2. Images
@@ -171,16 +166,13 @@ If you’ve never made a GitHub pages website before, you can follow this webpag
 
 #### 3.1 Software Requirements Specification (SRS) Results
 
-| ID     | Description                                                                                               | Validation Outcome                                                                          |
-| ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| SRS-01 | The IMU 3-axis acceleration will be measured with 16-bit depth every 100 milliseconds +/-10 milliseconds. | Confirmed, logged output from the MCU is saved to "validation" folder in GitHub repository. |
+| ID | Description | Validation Outcome |
+| --- | --- | --- |
 
 #### 3.2 Hardware Requirements Specification (HRS) Results
 
-| ID     | Description                                                                                                                        | Validation Outcome                                                                                                      |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| HRS-01 | A distance sensor shall be used for obstacle detection. The sensor shall detect obstacles at a maximum distance of at least 10 cm. | Confirmed, sensed obstacles up to 15cm. Video in "validation" folder, shows tape measure and logged output to terminal. |
-|        |                                                                                                                                    |                                                                                                                         |
+| ID | Description | Validation Outcome |
+| --- | --- | --- |
 
 ### 4. Conclusion
 
