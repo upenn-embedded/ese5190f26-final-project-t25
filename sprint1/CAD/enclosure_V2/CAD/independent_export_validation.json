@@ -1,0 +1,75 @@
+{
+  "revision": "V2 REVIEW - 2026-11-11",
+  "validation_date": "2026-11-11",
+  "units": "mm; volumes in mm3",
+  "result": "PASS",
+  "record_basis": "Recorded from the completed third-build independent validation outputs. Saving this report did not rerun validation or rebuild CAD.",
+  "physical_fit_tested": false,
+  "step_summary": {
+    "count": 7,
+    "all_valid": true,
+    "all_single_solid": true,
+    "all_bounds_match_manifest": true,
+    "maximum_bounds_error_mm": 8.881784197001252e-16,
+    "maximum_volume_error_mm3": 1.5133991837501526e-9
+  },
+  "stl_summary": {
+    "count": 7,
+    "all_closed": true,
+    "all_single_connected_surface": true,
+    "boundary_edges_total": 0,
+    "nonmanifold_edges_total": 0,
+    "degenerate_cells_total": 0,
+    "all_bounds_match_manifest": true,
+    "maximum_bounds_error_mm": 1.9073486345888568e-7
+  },
+  "parts": [
+    {"name": "base", "dimensions_mm": [122.0, 96.0, 58.0], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "lid", "dimensions_mm": [104.0000002, 96.0000002, 6.000000100000001], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "button_blank", "dimensions_mm": [48.0, 16.0, 2.0], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "cable_clamp_-4", "dimensions_mm": [20.0, 7.0, 7.0], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "cable_clamp_31", "dimensions_mm": [20.0, 7.0, 7.0], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "motor_base", "dimensions_mm": [34.0, 24.0, 5.8], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true},
+    {"name": "motor_cap", "dimensions_mm": [21.0, 14.0, 1.2000000000000002], "step_valid": true, "step_solids": 1, "stl_boundary_edges": 0, "stl_nonmanifold_edges": 0, "stl_degenerate_cells": 0, "stl_connected_regions": 1, "pass": true}
+  ],
+  "independent_printed_part_collisions": {
+    "scope": "All 10 unordered pairs among the five main-enclosure printed parts, plus the motor_base/motor_cap pair. Main enclosure and separate motor pod were not compared as if colocated.",
+    "pairs_checked": 11,
+    "all_pass": true,
+    "maximum_intersection_mm3": 0.0
+  },
+  "manifest_collision_checks": {
+    "count": 77,
+    "all_pass": true,
+    "failures": [],
+    "evidence_boundary": "The completed build manifest declares these 77 checks. Independent read-back additionally checked exported printed parts and the specific BREP gaps below."
+  },
+  "additional_independent_brep_checks": {
+    "tft_left_head_keepout_to_connector": {
+      "head_keepout_diameter": 3.2,
+      "connector_length_envelope": 25.7,
+      "head_0_gap": 0.15500000000000114,
+      "head_1_gap": 0.15499999999999758,
+      "all_four_head_keepout_intersections_mm3": [0.0, 0.0, 0.0, 0.0],
+      "pass": true,
+      "limitation": "Nominal geometry for the specified small-head M2 candidate and assumed connector envelope; does not establish physical fit."
+    },
+    "motor_cap_to_stack_allowance": {
+      "stack_allowance_height": 4.2,
+      "minimum_gap": 0.5999999999999996,
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    "motor_base_screw_holes_open_at_top": {
+      "probe_points_xyz": [[-8.0, 0.0, 5.7], [8.0, 0.0, 5.7]],
+      "is_inside_material": [false, false],
+      "pass": true,
+      "note": "The earlier sealed-top defect was corrected before this final validation."
+    }
+  },
+  "validation_script": "independent_export_check.py",
+  "limitations": [
+    "No physical assembly, printing tolerance, fastener-thread engagement or wiring installation test was performed.",
+    "The supplied validation script repeats the STEP/STL, manifest and printed-part pairwise checks; the extra BREP probes recorded here were run separately."
+  ]
+}

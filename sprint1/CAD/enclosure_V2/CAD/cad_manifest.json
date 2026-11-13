@@ -1,0 +1,1368 @@
+{
+  "revision": "V2 REVIEW - 2026-11-11",
+  "units": "mm",
+  "body": [
+    104.0,
+    96.0,
+    62.0
+  ],
+  "with_strap_ears": [
+    122,
+    96.0,
+    62.0
+  ],
+  "wall": 2.0,
+  "floor": 2.5,
+  "split_z": 58.0,
+  "parts": {
+    "cable_clamp_-4": {
+      "kind": "printed",
+      "scope": "main",
+      "color": "#8997a1",
+      "label": "Removable cable clamp",
+      "bounds": [
+        -14.0,
+        6.000000000000001,
+        -45.5,
+        -38.5,
+        52.0,
+        59.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 624.1286743963744
+    },
+    "clamp_lower_pad_-4": {
+      "kind": "soft_reference",
+      "scope": "main",
+      "color": "#dc899e",
+      "label": "0.5 mm soft pad; measure before use",
+      "bounds": [
+        -7.5,
+        -0.5,
+        -45.5,
+        -38.5,
+        52.0,
+        52.5
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 24.500000000000007
+    },
+    "clamp_upper_pad_-4": {
+      "kind": "soft_reference",
+      "scope": "main",
+      "color": "#dc899e",
+      "label": "0.5 mm soft pad; measure before use",
+      "bounds": [
+        -7.5,
+        -0.5,
+        -45.5,
+        -38.5,
+        57.5,
+        58.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 24.500000000000007
+    },
+    "cable_clamp_31": {
+      "kind": "printed",
+      "scope": "main",
+      "color": "#8997a1",
+      "label": "Removable cable clamp",
+      "bounds": [
+        21.0,
+        41.0,
+        -45.5,
+        -38.5,
+        52.0,
+        59.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 624.1286743963742
+    },
+    "clamp_lower_pad_31": {
+      "kind": "soft_reference",
+      "scope": "main",
+      "color": "#dc899e",
+      "label": "0.5 mm soft pad; measure before use",
+      "bounds": [
+        27.5,
+        34.5,
+        -45.5,
+        -38.5,
+        52.0,
+        52.5
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 24.500000000000007
+    },
+    "clamp_upper_pad_31": {
+      "kind": "soft_reference",
+      "scope": "main",
+      "color": "#dc899e",
+      "label": "0.5 mm soft pad; measure before use",
+      "bounds": [
+        27.5,
+        34.5,
+        -45.5,
+        -38.5,
+        57.5,
+        58.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 24.500000000000007
+    },
+    "base": {
+      "kind": "printed",
+      "scope": "main",
+      "color": "#536d7c",
+      "label": "V2 base enclosure",
+      "bounds": [
+        -61.0,
+        61.0,
+        -48.0,
+        48.0,
+        0.0,
+        58.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 94764.15135596413
+    },
+    "lid": {
+      "kind": "printed",
+      "scope": "main",
+      "color": "#d5e0e7",
+      "label": "V2 display lid",
+      "bounds": [
+        -52.0000001,
+        52.0000001,
+        -48.0000001,
+        48.0000001,
+        56.0,
+        62.0000001
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 19856.28686400831
+    },
+    "button_blank": {
+      "kind": "printed",
+      "scope": "main",
+      "color": "#a8bac4",
+      "label": "Button panel shifted 7 mm toward USB",
+      "bounds": [
+        -34.0,
+        14.0,
+        -27.0,
+        -11.0,
+        60.0,
+        62.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 1487.2940574657607
+    },
+    "controller_official": {
+      "kind": "official_component",
+      "scope": "main",
+      "color": "#3c8a68",
+      "label": "Official development-board STEP model",
+      "bounds": [
+        -45.000000000005,
+        14.999999380004999,
+        -32.000000000005,
+        44.07503669453496,
+        6.5,
+        10.768438828148266
+      ],
+      "valid": true,
+      "solids": 67,
+      "volume_mm3": 3081.304050168679
+    },
+    "imu_pcb": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#a64d55",
+      "label": "LSM6DSO board",
+      "bounds": [
+        20.3,
+        45.7,
+        -24.7,
+        0.6999999999999993,
+        6.5,
+        8.1
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 985.5578387263745
+    },
+    "imu_chip": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#273640",
+      "label": "IMU chip outline",
+      "bounds": [
+        31.5,
+        34.5,
+        -13.25,
+        -10.75,
+        8.1,
+        9.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 6.750000000000003
+    },
+    "imu_qwiic_-7.62": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#ddd9c7",
+      "label": "Assumed Qwiic connector outline",
+      "bounds": [
+        30.4,
+        35.6,
+        -21.220000000000002,
+        -18.02,
+        8.1,
+        11.1
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 49.92000000000004
+    },
+    "imu_qwiic_7.5946": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#ddd9c7",
+      "label": "Assumed Qwiic connector outline",
+      "bounds": [
+        30.4,
+        35.6,
+        -6.0054,
+        -2.8053999999999997,
+        8.1,
+        11.1
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 49.92000000000002
+    },
+    "tft_pcb": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#246785",
+      "label": "TFT PCB",
+      "bounds": [
+        -37.94,
+        17.940000000000005,
+        -9.145,
+        25.145,
+        54.85,
+        56.45
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 3041.4718264906032
+    },
+    "tft_lcd": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#293c47",
+      "label": "LCD module outline",
+      "bounds": [
+        -32.915,
+        12.915,
+        -9.0,
+        25.0,
+        56.85,
+        59.5
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 4129.282999999998
+    },
+    "active_area": {
+      "kind": "reference_component",
+      "scope": "main",
+      "color": "#5c9ba7",
+      "label": "Active display area",
+      "bounds": [
+        -24.915,
+        10.125,
+        -6.015000000000001,
+        22.015,
+        59.5,
+        59.54
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 39.28684799999916
+    },
+    "mcu_connector_envelope": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M2 measurement: board headers and sockets face the display; 17.5 mm height allowance",
+      "bounds": [
+        -44.5,
+        14.5,
+        -31.5,
+        27.5,
+        8.1,
+        25.6
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 60917.49999999999
+    },
+    "tft_connector_envelope": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M3 measurement: 10-pin socket, 25.7 mm long including sample tolerance, 17.5 mm deep",
+      "bounds": [
+        -38.15,
+        -32.65,
+        -4.85,
+        20.85,
+        37.35,
+        54.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 2473.625
+    },
+    "tft_M2_small_head_0": {
+      "kind": "fastener_reference",
+      "scope": "main",
+      "color": "#67727a",
+      "label": "Small-head M2 x 5 screw; 3 mm head diameter; threads omitted",
+      "bounds": [
+        -36.9,
+        -33.9,
+        -8.105,
+        -5.105,
+        52.85,
+        59.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 29.845130209103022
+    },
+    "tft_head_keepout_0": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M3 measurement: 3.2 mm head keep-out for the small-head M2 screw; excludes standard M2 heads",
+      "bounds": [
+        -37.0,
+        -33.8,
+        -8.205,
+        -5.005000000000001,
+        52.65,
+        54.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17.693449825017733
+    },
+    "tft_M2_small_head_1": {
+      "kind": "fastener_reference",
+      "scope": "main",
+      "color": "#67727a",
+      "label": "Small-head M2 x 5 screw; 3 mm head diameter; threads omitted",
+      "bounds": [
+        -36.9,
+        -33.9,
+        21.105,
+        24.105,
+        52.85,
+        59.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 29.845130209103022
+    },
+    "tft_head_keepout_1": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M3 measurement: 3.2 mm head keep-out for the small-head M2 screw; excludes standard M2 heads",
+      "bounds": [
+        -37.0,
+        -33.8,
+        21.005,
+        24.205000000000002,
+        52.65,
+        54.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17.693449825017733
+    },
+    "tft_M2_small_head_2": {
+      "kind": "fastener_reference",
+      "scope": "main",
+      "color": "#67727a",
+      "label": "Small-head M2 x 5 screw; 3 mm head diameter; threads omitted",
+      "bounds": [
+        13.899999999999999,
+        16.9,
+        -8.105,
+        -5.105,
+        52.85,
+        59.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 29.845130209103036
+    },
+    "tft_head_keepout_2": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M3 measurement: 3.2 mm head keep-out for the small-head M2 screw; excludes standard M2 heads",
+      "bounds": [
+        13.799999999999999,
+        17.0,
+        -8.205,
+        -5.005000000000001,
+        52.65,
+        54.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17.693449825017733
+    },
+    "tft_M2_small_head_3": {
+      "kind": "fastener_reference",
+      "scope": "main",
+      "color": "#67727a",
+      "label": "Small-head M2 x 5 screw; 3 mm head diameter; threads omitted",
+      "bounds": [
+        13.899999999999999,
+        16.9,
+        21.105,
+        24.105,
+        52.85,
+        59.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 29.84513020910303
+    },
+    "tft_head_keepout_3": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M3 measurement: 3.2 mm head keep-out for the small-head M2 screw; excludes standard M2 heads",
+      "bounds": [
+        13.799999999999999,
+        17.0,
+        21.005,
+        24.205000000000002,
+        52.65,
+        54.85
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 17.693449825017733
+    },
+    "shared_wire_layer": {
+      "kind": "routing_envelope",
+      "scope": "main",
+      "color": "#31adbc",
+      "label": "M4 measurement: shared wiring layer, 11.75 mm high; not assumed fully occupied",
+      "bounds": [
+        -44.0,
+        44.0,
+        -35.0,
+        32.0,
+        25.6,
+        37.35
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 69278.0
+    },
+    "lid_service_loop_zone": {
+      "kind": "routing_envelope",
+      "scope": "main",
+      "color": "#31adbc",
+      "label": "M4 measurement: 28 x 20 x 8 mm lid service-loop zone; target extra wire length 10-15 mm, not yet fitted",
+      "bounds": [
+        17.0,
+        45.0,
+        12.0,
+        32.0,
+        27.0,
+        35.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 4480.0
+    },
+    "service_envelope": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M4 measurement: 25 x 20 x 16 mm insulated wiring space for driver and voltage divider",
+      "bounds": [
+        20.5,
+        45.5,
+        14.0,
+        34.0,
+        7.0,
+        23.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 7999.999999999999
+    },
+    "button_envelope": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "38 x 10 x 10 mm button mechanism; model to be selected",
+      "bounds": [
+        -29.0,
+        9.0,
+        -24.0,
+        -14.0,
+        49.0,
+        59.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 3799.999999999999
+    },
+    "qwiic_envelope_-18": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "Qwiic plug allowance; measure before use",
+      "bounds": [
+        29.0,
+        37.0,
+        -34.0,
+        -26.0,
+        8.0,
+        14.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 384.0
+    },
+    "qwiic_envelope_18": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "Qwiic plug allowance; measure before use",
+      "bounds": [
+        29.0,
+        37.0,
+        2.0,
+        10.0,
+        8.0,
+        14.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 384.0
+    },
+    "single_wire_R8_example": {
+      "kind": "wire_reference",
+      "scope": "main",
+      "color": "#7758a6",
+      "label": "1.2 mm wire diameter; R8 bend example, not an electrical net",
+      "bounds": [
+        -30.600000099999995,
+        -7.999999872226957,
+        -2.6000001,
+        -1.3999998999999999,
+        26.8,
+        35.600000099999995
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 30.272051450527655
+    },
+    "front_riser_-4": {
+      "kind": "routing_envelope",
+      "scope": "main",
+      "color": "#31adbc",
+      "label": "M4 measurement: cable-exit bend space",
+      "bounds": [
+        -7.5,
+        -0.5,
+        -38.0,
+        -28.0,
+        30.0,
+        53.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 1610.0
+    },
+    "exit_bundle_-4": {
+      "kind": "wire_reference",
+      "scope": "main",
+      "color": "#7758a6",
+      "label": "M4 measurement: 5 mm cable bundle with an R8 bend example",
+      "bounds": [
+        -6.5000001,
+        -1.4999999,
+        -51.00000053238767,
+        -29.499999900000013,
+        38.0,
+        57.500000099999994
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 639.4391842486597
+    },
+    "front_riser_31": {
+      "kind": "routing_envelope",
+      "scope": "main",
+      "color": "#31adbc",
+      "label": "M4 measurement: cable-exit bend space",
+      "bounds": [
+        27.5,
+        34.5,
+        -38.0,
+        -28.0,
+        30.0,
+        53.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 1610.0
+    },
+    "exit_bundle_31": {
+      "kind": "wire_reference",
+      "scope": "main",
+      "color": "#7758a6",
+      "label": "M4 measurement: 5 mm cable bundle with an R8 bend example",
+      "bounds": [
+        28.4999999,
+        33.5000001,
+        -51.00000053238767,
+        -29.499999900000013,
+        38.0,
+        57.500000099999994
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 639.4391842486598
+    },
+    "usb_overmould": {
+      "kind": "connector_envelope",
+      "scope": "main",
+      "color": "#eba449",
+      "label": "M1 measurement: conservative 14 x 10 x 30 mm USB overmould envelope",
+      "bounds": [
+        -22.0,
+        -8.0,
+        44.075,
+        74.075,
+        3.5734388399999997,
+        13.57343884
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 4180.6858347057705
+    },
+    "usb_insertion_clearance": {
+      "kind": "routing_envelope",
+      "scope": "main",
+      "color": "#31adbc",
+      "label": "USB insertion clearance: 16 mm wide x 11 mm high; not a physical part",
+      "bounds": [
+        -23.0,
+        -7.0,
+        39.0,
+        55.0,
+        3.0734388399999997,
+        14.07343884
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 2816.0
+    },
+    "usb_cable_reference": {
+      "kind": "wire_reference",
+      "scope": "main",
+      "color": "#7758a6",
+      "label": "4.5 mm USB cable diameter allowance; measure before use",
+      "bounds": [
+        -17.25,
+        -12.75,
+        74.075,
+        88.075,
+        6.32343884,
+        10.82343884
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 222.66037932317664
+    },
+    "motor_base": {
+      "kind": "printed",
+      "scope": "motor",
+      "color": "#536d7c",
+      "label": "Motor base with a continuous adhesive mounting surface",
+      "bounds": [
+        -17.0,
+        17.0,
+        -12.0,
+        12.0,
+        0.0,
+        5.8
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 3305.744813516184
+    },
+    "motor_cap": {
+      "kind": "printed",
+      "scope": "motor",
+      "color": "#d5e0e7",
+      "label": "Retaining cap; nominally clear of the motor",
+      "bounds": [
+        -10.5,
+        10.5,
+        -7.0,
+        7.0,
+        5.8,
+        7.0
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 244.32182956164564
+    },
+    "motor_adhesive": {
+      "kind": "soft_reference",
+      "scope": "motor",
+      "color": "#dc899e",
+      "label": "M5 measurement: added 0.50 mm adhesive layer",
+      "bounds": [
+        -4.75,
+        4.75,
+        -4.75,
+        4.75,
+        1.0,
+        1.5
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 35.44109212330985
+    },
+    "motor_lower_unknown_layer": {
+      "kind": "soft_reference",
+      "scope": "motor",
+      "color": "#ac83ba",
+      "label": "M5: 0.15 mm layer from the source drawing; identify material and whether to retain it",
+      "bounds": [
+        -5.0,
+        5.0,
+        -5.0,
+        5.0,
+        1.5,
+        1.65
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 11.780972450961722
+    },
+    "motor_reference": {
+      "kind": "reference_component",
+      "scope": "motor",
+      "color": "#b1b9be",
+      "label": "Motor body, 2.70 mm thick",
+      "bounds": [
+        -5.0,
+        5.0,
+        -5.0,
+        5.0,
+        1.65,
+        4.35
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 212.05750411731105
+    },
+    "motor_upper_unknown_layer": {
+      "kind": "soft_reference",
+      "scope": "motor",
+      "color": "#ac83ba",
+      "label": "M5: 0.30 mm layer from the source drawing; identify material and whether to retain it",
+      "bounds": [
+        -5.0,
+        5.0,
+        -5.0,
+        5.0,
+        4.35,
+        4.6499999999999995
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 23.561944901923443
+    },
+    "motor_stack_allowance": {
+      "kind": "connector_envelope",
+      "scope": "motor",
+      "color": "#eba449",
+      "label": "M5 measurement: 4.20 mm total stack allowance including adhesive; not a manufacturer-guaranteed maximum",
+      "bounds": [
+        -5.2,
+        5.2,
+        -5.2,
+        5.2,
+        1.0,
+        5.2
+      ],
+      "valid": true,
+      "solids": 1,
+      "volume_mm3": 356.78439448288566
+    }
+  },
+  "collision_checks": [
+    {
+      "a": "base",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "base",
+      "b": "controller_official",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "base",
+      "b": "imu_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "base",
+      "b": "usb_overmould",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid",
+      "b": "usb_overmould",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "base",
+      "b": "usb_insertion_clearance",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "tft_connector_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "button_envelope",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "button_envelope",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "motor_base",
+      "b": "motor_reference",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "motor_cap",
+      "b": "motor_reference",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "motor_base",
+      "b": "motor_adhesive",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "motor_cap",
+      "b": "motor_stack_allowance",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "mcu_connector_envelope",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_connector_envelope",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_connector_envelope",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_connector_envelope",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_connector_envelope",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_connector_envelope",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "shared_wire_layer",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "shared_wire_layer",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "shared_wire_layer",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "shared_wire_layer",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "shared_wire_layer",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "service_envelope",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "service_envelope",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "service_envelope",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "service_envelope",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "service_envelope",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_-4",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_-4",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_-4",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_-4",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_-4",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_31",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_31",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_31",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_31",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "front_riser_31",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "single_wire_R8_example",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "single_wire_R8_example",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "single_wire_R8_example",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "single_wire_R8_example",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "single_wire_R8_example",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "button_blank",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "cable_clamp_-4",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "cable_clamp_-4",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_-4",
+      "b": "button_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "cable_clamp_31",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "cable_clamp_31",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "exit_bundle_31",
+      "b": "button_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_head_keepout_0",
+      "b": "tft_connector_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_head_keepout_1",
+      "b": "tft_connector_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_head_keepout_2",
+      "b": "tft_connector_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "tft_head_keepout_3",
+      "b": "tft_connector_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "base",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "lid",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "service_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "button_envelope",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "tft_pcb",
+      "intersection_mm3": 0.0,
+      "pass": true
+    },
+    {
+      "a": "lid_service_loop_zone",
+      "b": "tft_lcd",
+      "intersection_mm3": 0.0,
+      "pass": true
+    }
+  ],
+  "geometry_summary": {
+    "pcb_top_mcu": 8.1,
+    "mcu_connectors_top": 25.6,
+    "screen_pcb_back": 54.85,
+    "screen_connectors_bottom": 37.35,
+    "shared_wire_layer_height": 11.75,
+    "connector_allowance_height": 17.5,
+    "usb_opening": [
+      20,
+      14
+    ],
+    "usb_opening_bottom": 2.8,
+    "usb_mating_center_z": 8.57343884,
+    "usb_mould_envelope_WHL": [
+      14,
+      10,
+      30
+    ],
+    "usb_mouth_y": 44.075,
+    "wire_diameter_example": 1.2,
+    "bundle_diameter_assumed": 5,
+    "bend_radius_assumed": 8,
+    "service_loop_zone": [
+      28,
+      20,
+      8
+    ],
+    "target_service_slack_extra_length": [
+      10,
+      15
+    ],
+    "tft_connector_length_envelope": 25.7,
+    "tft_small_screw_candidate": "NBK SNSS-M2-5-SD",
+    "tft_screw_head_nominal_diameter": 3.0,
+    "tft_screw_head_max_reference": 3.1,
+    "tft_screw_head_keepout_diameter": 3.2,
+    "tft_head_to_connector_nominal_keepout_gap": 0.155,
+    "motor_body_thickness": 2.7,
+    "motor_adhesive_nominal": 0.5,
+    "motor_stack_nominal": 3.65,
+    "motor_unknown_lower_layer": 0.15,
+    "motor_unknown_upper_layer": 0.3,
+    "motor_stack_allowance": 4.2,
+    "motor_cavity_height": 4.8,
+    "motor_pod_height": 7.0,
+    "motor_floor": 1.0,
+    "motor_base_height": 5.8,
+    "motor_cap_thickness": 1.2,
+    "motor_nominal_top_gap": 1.15,
+    "motor_allowance_top_gap": 0.6
+  },
+  "measurement_tags": {
+    "M1": "Measure the actual Micro-B overmould width, height and length, metal projection, shoulder position when fully inserted, and cable diameter.",
+    "M2": "Confirm the board model and header orientation; measure the mated socket height and wire exit.",
+    "M3": "Confirm the display version and 10-pin socket length, position and mated height. Check clearance to the 3 mm small-head M2 screw; the 3.2 mm keep-out has only 0.155 mm nominal clearance.",
+    "M4": "Measure wire count, bundle diameter, bend and lid-removal slack, and compressed clamp-pad thickness.",
+    "M5": "Measure the motor body and adhesive/insulation stack, adhesive compression, and lead/solder protrusions."
+  },
+  "limits": [
+    "HRS-07/08 deferred by user",
+    "no added perfboard",
+    "complete course controller retained; headers assumed toward display, not board underside",
+    "connector and routing envelopes can intentionally overlap components or shared service space",
+    "wire traces are geometry examples, not validated pin-to-pin wiring",
+    "M2 screw cylinders intentionally enter 1.7 pilot zones; threads omitted and must be formed/tested",
+    "tft screws require the specified small head; ordinary M2 pan heads are NOT covered",
+    "R8 applies to internal wire/bundle examples, not a manufacturer minimum or USB bend guarantee",
+    "no physical fitting, print tolerance or screw verification completed"
+  ]
+}

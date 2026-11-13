@@ -1,0 +1,34 @@
+{
+  "record_type": "historical_pdf_build",
+  "record_date": "2026-11-11",
+  "current_pdf": "../GaitSense_V2_clearance_review.pdf",
+  "note": "The results below describe the original Chinese PDF before the image and language cleanup. They do not describe the current PDF.",
+  "historical_results": {
+    "pages": 5,
+    "page_size": "A3 landscape",
+    "image_count": 5,
+    "source_link_annotations": 10,
+    "text_regions_checked": 32,
+    "requires_visual_QA": false,
+    "visual_QA_completed": true,
+    "visual_QA_pages": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "bytes": 1352738,
+    "sha256": "a9b693b6f1c83b1e547e2149eae9772496e63329671dc2ed5317615688b1352e",
+    "visual_QA_note": "All five final pages rendered at 110 dpi and individually inspected: labels, dimension values, images, table, footer and citations are legible, with no clipping/overlap/garbled characters. Full-page engineering figures preserve label readability.",
+    "manifest_sha256": "b61f12674506dedc8b4427841536f375fba5ccc2d0bc9e2bdeeabcb26012e831",
+    "image_sha256": {
+      "interior_raw": "726f0388f1836b78c8796265a9cc2486b042911ea8a93d7f71502fa3b2274396",
+      "cutaway_raw": "5e80ebdb432b79b7da772e0932ddcbea320962f6c9c4865b52db893334e22aee",
+      "stack_section": "632a4681b60c6e93f23630ba1ff3a209cbf77e87bc9fa6657fe10d0ba3175f28",
+      "usb_section": "d4670b71c226e6a1e039401c3b2e2faa9522059a114ff9920e7d54c69ede662f",
+      "motor_section": "de9551de37534e27f2ee8f91053609d6776c384626c4dbcf7131e9881c736123"
+    },
+    "sparkfun_link_verified_live": "https://github.com/sparkfun/SparkFun_Qwiic_6DoF_LSM6DSO/blob/main/Hardware/SparkFun_6DoF_LSM6DSO.brd"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "record_type": "historical_pdf_build",
+  "record_date": "2026-11-11",
+  "current_pdf": "../GaitSense_V2_complete_views.pdf",
+  "note": "The results below describe the original Chinese PDF before the image and language cleanup. They do not describe the current PDF.",
+  "historical_results": {
+    "pages": 12,
+    "page_size": "A3 landscape",
+    "source_image_count": 20,
+    "source_link_annotations": 10,
+    "text_regions_checked": 97,
+    "requires_visual_QA": false,
+    "existing_space_review_sha256_unchanged": "a9b693b6f1c83b1e547e2149eae9772496e63329671dc2ed5317615688b1352e",
+    "CAD_validation": "Read the final manifest only: 77 listed checks pass; no physical-fit claim and no CAD validation rerun.",
+    "visual_QA_completed": true,
+    "visual_QA_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "final_recheck_pages": [
+      1,
+      3
+    ],
+    "final_bytes": 2479555,
+    "final_sha256": "0e444e595795ba3b003d3af90ac5e8b817da78de49ff6e5612a1d79136087c42",
+    "key_text_checks": {
+      "25.7": true,
+      "0.155": true,
+      "3.65": true,
+      "11.75": true,
+      "SNSS-M2-5-SD": true,
+      "77": true,
+      "Two screws on the header side": true
+    },
+    "visual_QA_notes": "All 12 rendered pages were visually checked; pages 1 and 3 were refined and rechecked. No clipping, overlap, or garbled labels found. The existing five-page spatial-review PDF is unchanged. CAD was not modified or revalidated for this document."
+  }
+}

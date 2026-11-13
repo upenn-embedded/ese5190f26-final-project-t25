@@ -1,0 +1,144 @@
+{
+  "revision": "V2 complete view refresh",
+  "CAD_geometry_changed": false,
+  "v1_view_files": [
+    "00_enclosure_overview.png",
+    "01_six_views.png",
+    "02_display_mount_section.png",
+    "02_display_mount_section.svg",
+    "back.png",
+    "bottom.png",
+    "closed_iso.png",
+    "exploded.png",
+    "front.png",
+    "interior.png",
+    "left.png",
+    "motor.png",
+    "open_iso.png",
+    "right.png",
+    "section.png",
+    "top.png"
+  ],
+  "missing_v1_file_names": [],
+  "png_count": 22,
+  "svg_count": 4,
+  "views": [
+    {
+      "file": "00_enclosure_overview.png",
+      "description": "Overview of the closed and open enclosure",
+      "historical_sha256": "0d9cbb12b5b26545852ef09e8ac657de13900c90fe983200f29a9e7ce540635d"
+    },
+    {
+      "file": "01_six_views.png",
+      "description": "Six views: display, leg, left, right, USB and cable-exit sides",
+      "historical_sha256": "f7cb67edc8480af7470ba9b62361b1334b9ab7e0343aa64e4d2652fbb808aace"
+    },
+    {
+      "file": "closed_iso.png",
+      "description": "Closed enclosure, isometric view",
+      "historical_sha256": "af6d0001691cf30848182e7157927be22cec6f3875c354db4c00e1415ba8ef6d"
+    },
+    {
+      "file": "open_iso.png",
+      "description": "Interior isometric view with the lid and display removed",
+      "historical_sha256": "77b8ef7292105d00f5559ff4bfae288244dd3f58c1d746f1daf8c836d4a5dd63"
+    },
+    {
+      "file": "front.png",
+      "description": "Front, +Z: display side",
+      "historical_sha256": "d92e2fc36659499bb33429feff9491a9f96a65954784609d227ac5cf1f459f05"
+    },
+    {
+      "file": "back.png",
+      "description": "Back, -Z: leg-facing side",
+      "historical_sha256": "f191d6ac464590ae2006d3d5cbcc8f09668803e717a2ecb8de46bc974772d59a"
+    },
+    {
+      "file": "left.png",
+      "description": "Left, -X",
+      "historical_sha256": "dc9f11482a1ded511ff403aeeee347f8fdad4b01ec80a99d6c5c24fb583973c9"
+    },
+    {
+      "file": "right.png",
+      "description": "Right, +X",
+      "historical_sha256": "b13b48aa8606b1ce5cd4d3e3a440d7b1b598a44551a309439aeecbdf179a6824"
+    },
+    {
+      "file": "top.png",
+      "description": "Top, +Y: USB end",
+      "historical_sha256": "be15ab1c0faa0d7a55d52eb571765046973f0036f61739046e7ac6b6248f7112"
+    },
+    {
+      "file": "bottom.png",
+      "description": "Bottom, -Y: cable-exit end",
+      "historical_sha256": "7102ab1815c0c9798934e17b0ba7d8d0b0e8c2df3d9bf7ec34891df523d7f603"
+    },
+    {
+      "file": "interior_top.png",
+      "description": "Interior plan view with connector and shared wiring allowances",
+      "historical_sha256": "2c9876a9192e22769a8bcdae946277f3f10fb99e8d5dcc4faab155a766170e6e"
+    },
+    {
+      "file": "interior.png",
+      "description": "Interior perspective view",
+      "historical_sha256": "ce5f938684e068825f5ff47b94814033caf04057a9ef9f17e11bb9c9166ff607"
+    },
+    {
+      "file": "exploded.png",
+      "description": "Exploded main assembly",
+      "historical_sha256": "1eb7036c559234c7da33299c29cba18a5e7661befa9304e2a0ef8478d19c0f6e"
+    },
+    {
+      "file": "section.png",
+      "description": "CAD section along the USB axis at X = -15 mm; some posts and the display connector lie outside the section plane",
+      "historical_sha256": "0c0493555182ae1e70764ad0b20494e9c9596316b1eed2b9396ca7d240452cdf"
+    },
+    {
+      "file": "cutaway.png",
+      "description": "CAD cutaway with the Y < 0 half removed",
+      "historical_sha256": "836b334a83a4b7564fd5d91f1078f554ecc7f165c4a3889b4b15a45b3ad21634"
+    },
+    {
+      "file": "lid_inside.png",
+      "description": "Lid underside, display, socket and small-head M2 screw positions",
+      "historical_sha256": "5af063176d9472e6ae1c77694265e6255ce7db27c2953e133376bce34168e1d8"
+    },
+    {
+      "file": "02_display_mount_section.png",
+      "description": "V2 display post and small-head screw detail; SVG also available",
+      "historical_sha256": "db964e19e30c0ae4d817b2d038de09a572508adc3bce83997820e909ea1cf99e"
+    },
+    {
+      "file": "stack_section.png",
+      "description": "Height allocation schematic, not a common physical section plane; SVG also available",
+      "historical_sha256": "632a4681b60c6e93f23630ba1ff3a209cbf77e87bc9fa6657fe10d0ba3175f28"
+    },
+    {
+      "file": "usb_section.png",
+      "description": "USB overmould insertion-clearance detail; SVG also available",
+      "historical_sha256": "d4670b71c226e6a1e039401c3b2e2faa9522059a114ff9920e7d54c69ede662f"
+    },
+    {
+      "file": "motor.png",
+      "description": "Separate motor mount, assembled isometric view",
+      "historical_sha256": "b225c96b7ddc5ca8b2b472696912495332bd4479ee030b9a4e382703dc2c45e3"
+    },
+    {
+      "file": "motor_exploded.png",
+      "description": "Exploded motor mount, adhesive, unidentified thin layers and motor",
+      "historical_sha256": "8dbf06956eef3689307573c69b571b8305f13a4ab075aa9b9c204f9e87cb0193"
+    },
+    {
+      "file": "motor_section.png",
+      "description": "Motor-mount section showing adhesive, thin layers and stack allowance; SVG also available",
+      "historical_sha256": "de9551de37534e27f2ee8f91053609d6776c384626c4dbcf7131e9881c736123"
+    }
+  ],
+  "source": "Model views were originally projected from CAD scene and BREP outputs; engineering drawings use V2 dimensions. No V1 bitmap reuse.",
+  "physical_fit_tested": false,
+  "record_type": "historical_view_generation",
+  "note": "Historical view-generation record. The standalone views directory has been removed; the review PDF retains the views.",
+  "review_pdf": "../GaitSense_V2_complete_views.pdf",
+  "historical_cad_manifest_sha256": "b61f12674506dedc8b4427841536f375fba5ccc2d0bc9e2bdeeabcb26012e831",
+  "historical_space_pdf_sha256": "a9b693b6f1c83b1e547e2149eae9772496e63329671dc2ed5317615688b1352e"
+}

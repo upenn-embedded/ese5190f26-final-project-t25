@@ -144,11 +144,107 @@ Planned milestones (functionality to be achieved):
 
 ## Sprint Review #1
 
-### Last week's progress
+### 1. Progress over the past week
 
-### Current state of project
+#### 1.1 IMU firmware
 
-### Next week's plan
+The firmware is bare-metal C on the ATmega328PB. It reads three-axis acceleration and angular velocity from the LSM6DSO over I²C at 100 kHz, with settings of 104 Hz, ±4 g, and ±500 °/s. Logs are sent over UART at 250000 baud. The main loop uses no blocking delays and runs the following sequence:
+
+Handle UART commands and calibration state → poll the IMU → correct the bias in new frames → output logs.
+
+| Module | Role |
+| --- | --- |
+| `board` | Set the clock prescaler, initialize peripherals in order, and enable interrupts |
+| `timebase` | Generate a 1 ms timebase with Timer1 |
+| `uart_log` | Use an interrupt-driven transmit queue; enqueue whole lines and drop a line if the queue is full, without blocking the main loop |
+| `twi0` | Run I²C transactions with a 5 ms timeout and recover a stuck bus |
+| `lsm6dso` | Identify the sensor, perform a soft reset, verify register writes by reading them back, and read all six axes in a 12-byte burst |
+| `imu_service` | Poll for data readiness, publish complete frames with sequence numbers and timestamps, and retry configuration every 1 s after an error |
+| `calibration` | Run stationary gyro-bias calibration, started by UART command `c`, and apply the correction to each frame |
+
+Calibration starts with 3 s to settle (`SETTLE`), followed by 5 s of sampling (`COLLECT`). The mean of each gyro axis becomes its bias, and the state changes to `READY`. Calibration fails if any sample on any axis exceeds ±171 LSB (about 3 °/s), or if consecutive samples are more than 20 ms apart. A failed run produces no bias estimate and does not retry automatically.
+
+Resource use:
+
+| Resource | Used | Total | Usage |
+| --- | --- | --- | --- |
+| Flash | 6128 bytes | 32768 bytes | 18.7% |
+| SRAM (static data, excluding the stack) | 488 bytes | 2048 bytes | 23.8% |
+
+#### 1.2 Hardware test results
+
+All results below come from hardware logs. `S` lines contain raw six-axis samples, sequence numbers, timestamps, and validity flags. `B` lines contain corrected angular velocity, output by the firmware every 10 frames. `#K` lines record calibration state changes, and `#E` lines record communication errors. Sequence continuity and sample intervals were checked offline. Timestamps use the MCU's own 1 ms timebase, with no external time reference.
+
+| Test | Procedure | Result | Log |
+| --- | --- | --- | --- |
+| T1: Startup | Record about 5 s after power-up | All 473 frames were valid, with consecutive sequence numbers 1–473 | [T1](sprint1/evidence/GaitSense_Team25_T1_20261113_101541.log) |
+| T2: Continuous recording for 60 s | Record for 60 s after power-up | All 6138 frames were valid, with consecutive sequence numbers. The recording rate was 103.02 Hz (104 Hz nominal). Intervals were 9 / 10 / 11 ms, occurring 1804 / 4329 / 4 times. There were no intervals of 12 ms or longer, indicating no dropped samples | [T2](sprint1/evidence/GaitSense_Team25_T2_20261113_102534.log) |
+| T3: Stationary calibration | Secure the module flat and send the calibration command | `SETTLE` → `COLLECT` → `READY`, with 517 samples in the collection window. Bias in Q8 format: 9409 / −7281 / −5085, equivalent to X +0.643, Y −0.498, Z −0.348 °/s. All 113 corrected records output after `READY` matched the firmware formula when recalculated offline | [T3_R1](sprint1/evidence/GaitSense_Team25_T3_R1_20261113_103445.log) |
+| T4: Motion rejection | Move the module by hand during collection | Calibration failed with `GYRO_MOTION` when the X-axis reading reached 181 LSB (3.17 °/s). No bias was output, and all `B` lines were marked invalid | [T4_R1](sprint1/evidence/GaitSense_Team25_T4_R1_20261113_104520.log) |
+| T5: Disconnection after `READY` | Disconnect and reconnect SDA three times after successful calibration | The interruptions lasted 1.2 s, 1.2 s, and 113 s. Each time, valid data resumed 1.2 s after the last error (1 s retry interval + 200 ms warm-up). Corrected values remained valid after recovery, with calibration ID 1 unchanged. Sequence numbers were consecutive throughout, and all 1212 valid `B` records matched the formula | [T5](sprint1/evidence/GaitSense_Team25_T5_20261113_104718.log) |
+| T6: Disconnection during collection | Disconnect SDA during the collection window | After a 5.2 s interruption, the first recovered frame caused calibration to fail with `GAP`. There was no `READY` state or bias output | [T6_R2](sprint1/evidence/GaitSense_Team25_T6_R2_20261113_105909.log) |
+
+#### 1.3 Before and after gyro-bias correction
+
+![Stationary samples before and after bias correction, after READY in T3_R1](sprint1/assets/gyro_bias_T3_R1.png)
+
+The plot uses 1130 stationary samples from T3_R1 after `READY`, covering about 11 s.
+
+| Axis | Raw mean (°/s) | Corrected mean (°/s) |
+| --- | --- | --- |
+| X | +0.644 | +0.001 |
+| Y | −0.500 | −0.002 |
+| Z | −0.347 | +0.001 |
+
+Raw values come from the `S` lines in the hardware log. The orange curve and corrected means above were **calculated offline using the firmware formula**. The firmware's own corrected values (`B` lines), output once every 10 frames, are shown as circles. All 113 records match the offline calculation. 
+
+#### 1.4 Lower-leg enclosure CAD
+
+Status: **design complete; not yet printed.**
+
+![Enclosure overview: closed assembly and internal layout](sprint1/assets/cad_overview.png)
+
+![Exploded view](sprint1/assets/cad_exploded.png)
+
+- The main enclosure measures 104 × 96 × 62 mm, or 122 mm wide including the strap lugs.
+- It accommodates the full ATmega328PB Xplained Mini board, an IMU mount, TFT, button panel, USB opening, two cable outlets with clamps, and strap lugs. The vibration motor has a separate mount.
+- The design has seven printable parts.
+
+CAD models and review PDFs are available in the [CAD folder](sprint1/CAD/enclosure_V2/). A [transparent isometric view](sprint1/assets/cad_transparent_iso.png) is also available.
+
+### 2. Requirement verification status
+
+#### HRS-02 IMU readings: communication and bench response verified
+
+HRS-02 verification covers communication, known-axis motion tests, and signal checks before and after walking. This week, we verified communication and checked the six-axis response on the bench.
+
+#### SRS-06 UART logging: format and continuity verified
+
+SRS-06 requires timestamped records over UART in a documented tabular format, with no missing or malformed records during a five-minute test. This week, we verified the format and continuity at the raw-sample level.
+
+### 3. Overall project status and known issues
+
+The IMU firmware can continuously output six-axis data with sequence numbers and timestamps on the bench, perform stationary bias calibration, and recover automatically after disconnection. It is still a standalone build: FSR, TFT, vibration motor, and Flash functions have not been integrated, and the IMU has not been mounted on the leg. The enclosure remains a CAD design. The gait state machine will combine IMU data with FSR contact information to identify stance and swing. Mounting, axis mapping, walking data, and firmware integration are still needed.
+
+Known issues and risks:
+
+1. **I²C voltage margin has not been measured (HRS-05).** The MCU runs at 5 V, while the bus is pulled up to 3.3 V. The firmware disables the MCU's internal pull-ups to 5 V. Communication currently works, but the margin between the 3.3 V high level and the 5 V MCU's input threshold has not been measured. Level shifting may be needed.
+2. **Calibration success while worn is unknown.** The threshold is about 3 °/s. T2 and the first T3 attempt showed that motion on a single axis could exceed this threshold when the module was propped at an angle without being secured. There is no data yet on whether calibration passes reliably while standing with the IMU strapped to the leg.
+3. **The selected ranges have not been checked against walking data.** ±500 °/s and ±4 g are initial settings. Hand motion has already driven one gyro axis to full scale. Lower-leg angular velocity and impact acceleration during walking have not yet been measured to check whether these ranges are sufficient.
+
+### 4. Plans for next week
+
+First, measure I²C voltage levels and IMU service timing with an oscilloscope. This comes first because any required level shifting will affect the wiring and enclosure.
+
+Second, temporarily mount the IMU on the lower leg and map the sensor axes to body axes. Photograph the mounting position and orientation, record three motions in known directions, and document how X/Y/Z correspond to forward/backward, left/right, and up/down, including signs.
+
+Third, record standing, leg swings, and slow, normal, and fast walking while wearing the IMU. Save at least one complete log for each condition. Check calibration success while standing and report peak readings on each axis during walking to assess whether ±500 °/s and ±4 g are sufficient.
+
+Fourth, agree on a shared timebase and frame interface with FSR, then combine both into one firmware build. The build should output IMU and FSR data using the same 1 ms timebase. Repeat the 60 s recording after integration, with no dropped IMU samples.
+
+Fifth, implement the first gait state machine. Replay the walking logs from Step 3 offline to produce stance/swing transition events, then verify that live walking produces the same event types over UART.
+
+In parallel, check the actual connector dimensions, then print and test-fit the enclosure.
 
 ## Sprint Review #2
 
