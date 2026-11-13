@@ -222,7 +222,7 @@ V<sub>ADC</sub> = 5 V × 68 kΩ / (R<sub>FSR</sub> + 68 kΩ)
 
 An unloaded sensor is close to an open circuit, so the expected unloaded reading is near 0.
 
-![FSR front end, one insole, four channels](sprint1/assets/fsr_frontend.png)
+![FSR one insole, four channels](sprint1/fsr_frontend.png)
 
 | Channel | MCU pin | Planned insole position |
 | --- | --- | --- |
