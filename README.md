@@ -183,7 +183,7 @@ Handle UART commands and calibration state → poll the IMU → correct the bias
 
 Calibration starts with 3 s to settle (`SETTLE`), followed by 5 s of sampling (`COLLECT`). The mean of each gyro axis becomes its bias, and the state changes to `READY`. Calibration fails if any sample on any axis exceeds ±171 LSB (about 3 °/s), or if consecutive samples are more than 20 ms apart. A failed run produces no bias estimate and does not retry automatically.
 
-Resource use:
+**Resource use.**
 
 | Resource | Used | Total | Usage |
 | --- | --- | --- | --- |
@@ -215,11 +215,11 @@ The plot uses 1130 stationary samples from T3_R1 after `READY`, covering about 1
 | Y | −0.500 | −0.002 |
 | Z | −0.347 | +0.001 |
 
-Raw values come from the `S` lines in the hardware log. The orange curve and corrected means above were **calculated offline using the firmware formula**. The firmware's own corrected values (`B` lines), output once every 10 frames, are shown as circles. All 113 records match the offline calculation. 
+Raw values come from the `S` lines in the hardware log. The orange curve and corrected means above were calculated offline using the firmware formula. The firmware's own corrected values (`B` lines), output once every 10 frames, are shown as circles. All 113 records match the offline calculation.
 
 #### 1.4 Lower-leg enclosure CAD
 
-Status: **design complete; not yet printed.**
+**Status.** Design complete; not yet printed.
 
 ![Enclosure overview: closed assembly and internal layout](sprint1/assets/cad_overview.png)
 
@@ -233,7 +233,7 @@ CAD models and review PDFs are available in the [CAD folder](hardware/mechanical
 
 #### 1.5 FSR front end and bring-up firmware
 
-Status: **circuit designed and test firmware written; not yet tested with sensors.** The GHF-10 force sensors have not been delivered.
+**Status.** Circuit designed and test firmware written; not yet tested with sensors. The GHF-10 force sensors have not been delivered.
 
 **Circuit.** Each FSR is one half of a voltage divider. The sensor connects the 5 V rail (AVcc) to the ADC node, and a fixed 68 kΩ resistor connects the node to ground. The 68 kΩ value comes from the measurement circuit in the GHF10-500N datasheet. A 100 nF capacitor from the node to ground is planned as a filter. The node voltage rises with force:
 
@@ -241,7 +241,7 @@ V<sub>ADC</sub> = 5 V × 68 kΩ / (R<sub>FSR</sub> + 68 kΩ)
 
 An unloaded sensor is close to an open circuit, so the expected unloaded reading is near 0.
 
-![FSR one insole, four channels](hardware/electronics/fsr/frontend.png)
+![FSR front-end circuit: one insole, four channels](hardware/electronics/fsr/frontend.png)
 
 | Channel | MCU pin | Planned insole position |
 | --- | --- | --- |
@@ -284,25 +284,15 @@ Firmware: [motor driver](firmware/src/drivers/motor.c) · [driver interface](fir
 
 #### 1.7 Requirement verification status
 
-##### HRS-02 IMU readings: communication and bench response verified
+**HRS-02 IMU readings: communication and bench response verified.** HRS-02 verification covers communication, known-axis motion tests, and signal checks before and after walking. This week, we verified communication and checked the six-axis response on the bench.
 
-HRS-02 verification covers communication, known-axis motion tests, and signal checks before and after walking. This week, we verified communication and checked the six-axis response on the bench.
+**SRS-06 UART logging: format and continuity verified.** SRS-06 requires timestamped records over UART in a documented tabular format, with no missing or malformed records during a five-minute test. This week, we verified the format and continuity at the raw-sample level.
 
-##### SRS-06 UART logging: format and continuity verified
+**HRS-01 FSR channels: not yet verified.** HRS-01 requires four independently readable FSR channels, with loaded and unloaded signals separated by at least five times the unloaded noise standard deviation. This week, the divider circuit and the four-channel read-out firmware were prepared. No measurement has been made, because the sensors have not arrived. Tests F1–F4 above will be run on delivery.
 
-SRS-06 requires timestamped records over UART in a documented tabular format, with no missing or malformed records during a five-minute test. This week, we verified the format and continuity at the raw-sample level.
+**SRS-04 Rhythmic feedback: passed in standalone testing.** All three cue rates work with mean interval error within 5%.
 
-##### HRS-01 FSR channels: not yet verified
-
-HRS-01 requires four independently readable FSR channels, with loaded and unloaded signals separated by at least five times the unloaded noise standard deviation. This week, the divider circuit and the four-channel read-out firmware were prepared. No measurement has been made, because the sensors have not arrived. Tests F1–F4 above will be run on delivery.
-
-##### SRS-04 Rhythmic feedback: passed in standalone testing
-
-All three cue rates work with mean interval error within 5%.
-
-##### HRS-04 Haptic subsystem: partially verified
-
-The ERM driver works on the bench, replacing the proposed LRA setup. In the bench perception test, every vibration cue was clearly felt at duty cycles above 20%.
+**HRS-04 Haptic subsystem: partially verified.** The ERM driver works on the bench, replacing the proposed LRA setup. In the bench perception test, every vibration cue was clearly felt at duty cycles above 20%.
 
 ### 2. Overall project status and known issues
 
@@ -310,13 +300,13 @@ The IMU firmware can continuously output six-axis data with sequence numbers and
 
 Motor hardware and standalone firmware are working. The TFT, SPI Flash, power-supply components, and spare components have not yet arrived. Next steps are shared timing/UART integration, vibration-interference checks, and supply measurements under combined load.
 
-Known issues and risks:
+**Known issues and risks.**
 
 1. **I²C voltage margin has not been measured (HRS-05).** The MCU runs at 5 V, while the bus is pulled up to 3.3 V. The firmware disables the MCU's internal pull-ups to 5 V. Communication currently works, but the margin between the 3.3 V high level and the 5 V MCU's input threshold has not been measured. Level shifting may be needed.
 2. **Calibration success while worn is unknown.** The threshold is about 3 °/s. T2 and the first T3 attempt showed that motion on a single axis could exceed this threshold when the module was propped at an angle without being secured. There is no data yet on whether calibration passes reliably while standing with the IMU strapped to the leg.
 3. **The selected ranges have not been checked against walking data.** ±500 °/s and ±4 g are initial settings. Hand motion has already driven one gyro axis to full scale. Lower-leg angular velocity and impact acceleration during walking have not yet been measured to check whether these ranges are sufficient.
 
-FSR status: the front-end circuit is designed and the four-channel test firmware is written, but nothing has been measured with real sensors. The FSR code is a separate build from the IMU firmware. It uses a different baud rate (9600 instead of 250000) and a blocking delay instead of the shared 1 ms timebase.
+**FSR status.** The front-end circuit is designed and the four-channel test firmware is written, but nothing has been measured with real sensors. The FSR code is a separate build from the IMU firmware. It uses a different baud rate (9600 instead of 250000) and a blocking delay instead of the shared 1 ms timebase.
 
 1. **Sensors not delivered.** Eight GHF-10 sensors are on order. All FSR results, including HRS-01, depend on their arrival.
 2. **High source impedance at the ADC.** The divider's source impedance can reach 68 kΩ, while the ATmega ADC is specified for sources of about 10 kΩ or less. The 100 nF capacitor at each node is intended to cover this. The effect on readings and on crosstalk between channels has not been measured.
