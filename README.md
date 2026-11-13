@@ -14,6 +14,25 @@
 
 **GitHub Pages Website URL:**
 
+## Repository layout and development
+
+| Location | Contents |
+| --- | --- |
+| [`firmware/`](firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
+| [`hardware/`](hardware/README.md) | FSR electronics diagram and enclosure CAD sources/exports |
+| [`docs/resource-map.md`](docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
+| `sprint1/evidence/` | Original Sprint 1 hardware logs |
+| `sprint1/assets/` | Sprint 1 plots and presentation images |
+| `images/` | Proposal diagrams and reference images |
+
+Build the current standalone FSR test from the repository root:
+
+```sh
+pio run
+```
+
+Open the repository root in VS Code with PlatformIO. See the [firmware guide](firmware/README.md) for build, upload, and source layout. The FSR application preserves the original test behavior; IMU firmware described below has not yet been committed as source. The root `README.pdf` is an earlier submission snapshot, not an automatically updated copy of this Markdown; regenerate it for the next submission.
+
 ## Final Project Proposal
 
 ### 1. Abstract
@@ -210,7 +229,7 @@ Status: **design complete; not yet printed.**
 - It accommodates the full ATmega328PB Xplained Mini board, an IMU mount, TFT, button panel, USB opening, two cable outlets with clamps, and strap lugs. The vibration motor has a separate mount.
 - The design has seven printable parts.
 
-CAD models and review PDFs are available in the [CAD folder](sprint1/CAD/enclosure_V2/). A [transparent isometric view](sprint1/assets/cad_transparent_iso.png) is also available.
+CAD models and review PDFs are available in the [CAD folder](hardware/mechanical/enclosure_v2/). A [transparent isometric view](sprint1/assets/cad_transparent_iso.png) is also available.
 
 #### 1.5 FSR front end and bring-up firmware
 
@@ -222,7 +241,7 @@ V<sub>ADC</sub> = 5 V × 68 kΩ / (R<sub>FSR</sub> + 68 kΩ)
 
 An unloaded sensor is close to an open circuit, so the expected unloaded reading is near 0.
 
-![FSR one insole, four channels](sprint1/fsr_frontend.png)
+![FSR one insole, four channels](hardware/electronics/fsr/frontend.png)
 
 | Channel | MCU pin | Planned insole position |
 | --- | --- | --- |
@@ -231,7 +250,7 @@ An unloaded sensor is close to an open circuit, so the expected unloaded reading
 | FSR3 | PC2 / ADC2 | Lateral forefoot |
 | FSR4 | PC3 / ADC3 | Big toe |
 
-**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [fsr_test/main.c](sprint1/fsrmain.c).
+**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [FSR bring-up application](firmware/src/main.c).
 
 | Item | Setting |
 | --- | --- |
