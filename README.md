@@ -31,7 +31,7 @@ Build the current standalone FSR test from the repository root:
 pio run
 ```
 
-Open the repository root in VS Code with PlatformIO. See the [firmware guide](firmware/README.md) for build, upload, and source layout. The FSR application preserves the original test behavior; IMU firmware described below has not yet been committed as source. The root `README.pdf` is an earlier submission snapshot, not an automatically updated copy of this Markdown; regenerate it for the next submission.
+Open the repository root in VS Code with PlatformIO. See the [firmware guide](firmware/README.md) for build, upload, and source layout. The FSR application preserves the original test behavior; the IMU firmware described below builds as the `imu_bringup` environment. The root `README.pdf` is an earlier submission snapshot, not an automatically updated copy of this Markdown; regenerate it for the next submission.
 
 ## Final Project Proposal
 
@@ -173,22 +173,15 @@ Handle UART commands and calibration state → poll the IMU → correct the bias
 
 | Module | Role |
 | --- | --- |
-| `board` | Set the clock prescaler, initialize peripherals in order, and enable interrupts |
-| `timebase` | Generate a 1 ms timebase with Timer1 |
-| `uart_log` | Use an interrupt-driven transmit queue; enqueue whole lines and drop a line if the queue is full, without blocking the main loop |
-| `twi0` | Run I²C transactions with a 5 ms timeout and recover a stuck bus |
-| `lsm6dso` | Identify the sensor, perform a soft reset, verify register writes by reading them back, and read all six axes in a 12-byte burst |
-| `imu_service` | Poll for data readiness, publish complete frames with sequence numbers and timestamps, and retry configuration every 1 s after an error |
-| `calibration` | Run stationary gyro-bias calibration, started by UART command `c`, and apply the correction to each frame |
+| [`board`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/board.c) | Set the clock prescaler, initialize peripherals in order, and enable interrupts |
+| [`timebase`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/timebase.c) | Generate a 1 ms timebase with Timer1 |
+| [`uart_log`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/uart_log.c) | Use an interrupt-driven transmit queue; enqueue whole lines and drop a line if the queue is full, without blocking the main loop |
+| [`twi0`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/twi0.c) | Run I²C transactions with a 5 ms timeout and recover a stuck bus |
+| [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c) | Identify the sensor, perform a soft reset, verify register writes by reading them back, and read all six axes in a 12-byte burst |
+| [`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c) | Poll for data readiness, publish complete frames with sequence numbers and timestamps, and retry configuration every 1 s after an error |
+| [`calibration`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/calibration.c) | Run stationary gyro-bias calibration, started by UART command `c`, and apply the correction to each frame |
 
 Calibration starts with 3 s to settle (`SETTLE`), followed by 5 s of sampling (`COLLECT`). The mean of each gyro axis becomes its bias, and the state changes to `READY`. Calibration fails if any sample on any axis exceeds ±171 LSB (about 3 °/s), or if consecutive samples are more than 20 ms apart. A failed run produces no bias estimate and does not retry automatically.
-
-**Resource use.**
-
-| Resource | Used | Total | Usage |
-| --- | --- | --- | --- |
-| Flash | 6128 bytes | 32768 bytes | 18.7% |
-| SRAM (static data, excluding the stack) | 488 bytes | 2048 bytes | 23.8% |
 
 #### 1.2 Hardware test results
 
@@ -196,12 +189,12 @@ All results below come from hardware logs. `S` lines contain raw six-axis sample
 
 | Test | Procedure | Result | Log |
 | --- | --- | --- | --- |
-| T1: Startup | Record about 5 s after power-up | All 473 frames were valid, with consecutive sequence numbers 1–473 | [T1](sprint1/evidence/GaitSense_Team25_T1_20261113_101541.log) |
-| T2: Continuous recording for 60 s | Record for 60 s after power-up | All 6138 frames were valid, with consecutive sequence numbers. The recording rate was 103.02 Hz (104 Hz nominal). Intervals were 9 / 10 / 11 ms, occurring 1804 / 4329 / 4 times. There were no intervals of 12 ms or longer, indicating no dropped samples | [T2](sprint1/evidence/GaitSense_Team25_T2_20261113_102534.log) |
-| T3: Stationary calibration | Secure the module flat and send the calibration command | `SETTLE` → `COLLECT` → `READY`, with 517 samples in the collection window. Bias in Q8 format: 9409 / −7281 / −5085, equivalent to X +0.643, Y −0.498, Z −0.348 °/s. All 113 corrected records output after `READY` matched the firmware formula when recalculated offline | [T3_R1](sprint1/evidence/GaitSense_Team25_T3_R1_20261113_103445.log) |
-| T4: Motion rejection | Move the module by hand during collection | Calibration failed with `GYRO_MOTION` when the X-axis reading reached 181 LSB (3.17 °/s). No bias was output, and all `B` lines were marked invalid | [T4_R1](sprint1/evidence/GaitSense_Team25_T4_R1_20261113_104520.log) |
-| T5: Disconnection after `READY` | Disconnect and reconnect SDA three times after successful calibration | The interruptions lasted 1.2 s, 1.2 s, and 113 s. Each time, valid data resumed 1.2 s after the last error (1 s retry interval + 200 ms warm-up). Corrected values remained valid after recovery, with calibration ID 1 unchanged. Sequence numbers were consecutive throughout, and all 1212 valid `B` records matched the formula | [T5](sprint1/evidence/GaitSense_Team25_T5_20261113_104718.log) |
-| T6: Disconnection during collection | Disconnect SDA during the collection window | After a 5.2 s interruption, the first recovered frame caused calibration to fail with `GAP`. There was no `READY` state or bias output | [T6_R2](sprint1/evidence/GaitSense_Team25_T6_R2_20261113_105909.log) |
+| T1: Startup | Record about 5 s after power-up | All 473 frames were valid, with consecutive sequence numbers 1–473 | [T1](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T1_20261113_101541.log) |
+| T2: Continuous recording for 60 s | Record for 60 s after power-up | All 6138 frames were valid, with consecutive sequence numbers. The recording rate was 103.02 Hz (104 Hz nominal). Intervals were 9 / 10 / 11 ms, occurring 1804 / 4329 / 4 times. There were no intervals of 12 ms or longer, indicating no dropped samples | [T2](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T2_20261113_102534.log) |
+| T3: Stationary calibration | Secure the module flat and send the calibration command | `SETTLE` → `COLLECT` → `READY`, with 517 samples in the collection window. Bias in Q8 format: 9409 / −7281 / −5085, equivalent to X +0.643, Y −0.498, Z −0.348 °/s. All 113 corrected records output after `READY` matched the firmware formula when recalculated offline | [T3_R1](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T3_R1_20261113_103445.log) |
+| T4: Motion rejection | Move the module by hand during collection | Calibration failed with `GYRO_MOTION` when the X-axis reading reached 181 LSB (3.17 °/s). No bias was output, and all `B` lines were marked invalid | [T4_R1](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T4_R1_20261113_104520.log) |
+| T5: Disconnection after `READY` | Disconnect and reconnect SDA three times after successful calibration | The interruptions lasted 1.2 s, 1.2 s, and 113 s. Each time, valid data resumed 1.2 s after the last error (1 s retry interval + 200 ms warm-up). Corrected values remained valid after recovery, with calibration ID 1 unchanged. Sequence numbers were consecutive throughout, and all 1212 valid `B` records matched the formula | [T5](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T5_20261113_104718.log) |
+| T6: Disconnection during collection | Disconnect SDA during the collection window | After a 5.2 s interruption, the first recovered frame caused calibration to fail with `GAP`. There was no `READY` state or bias output | [T6_R2](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/evidence/GaitSense_Team25_T6_R2_20261113_105909.log) |
 
 #### 1.3 Before and after gyro-bias correction
 
@@ -229,7 +222,7 @@ Raw values come from the `S` lines in the hardware log. The orange curve and cor
 - It accommodates the full ATmega328PB Xplained Mini board, an IMU mount, TFT, button panel, USB opening, two cable outlets with clamps, and strap lugs. The vibration motor has a separate mount.
 - The design has seven printable parts.
 
-CAD models and review PDFs are available in the [CAD folder](hardware/mechanical/enclosure_v2/). A [transparent isometric view](sprint1/assets/cad_transparent_iso.png) is also available.
+CAD models and review PDFs are available in the [CAD folder](https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/hardware/mechanical/enclosure_v2). A [transparent isometric view](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint1/assets/cad_transparent_iso.png) is also available.
 
 #### 1.5 FSR front end and bring-up firmware
 
@@ -250,7 +243,7 @@ An unloaded sensor is close to an open circuit, so the expected unloaded reading
 | FSR3 | PC2 / ADC2 | Lateral forefoot |
 | FSR4 | PC3 / ADC3 | Big toe |
 
-**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [FSR bring-up application](firmware/src/main.c).
+**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [FSR bring-up application](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/main.c).
 
 | Item | Setting |
 | --- | --- |
@@ -280,7 +273,7 @@ We replaced the planned LRA setup with a compact ERM coin motor (Adafruit 1201) 
 
 The standalone `motor_test` firmware uses Timer2 for 976.56 Hz PWM, Timer0 for a 1 ms cue scheduler, and USART0 at 9600 baud. Each cue lasts 150 ms. Start/stop, 60/90/120 cues/min, duty adjustment in 10-percentage-point steps (0–100%), and status commands all passed bench testing. Cue intervals were measured with an oscilloscope; mean interval error meets the SRS-04 limit of 5%.
 
-Firmware: [motor driver](firmware/src/drivers/motor.c) · [driver interface](firmware/include/motor.h) · [test application](firmware/src/motor_test.c) · [board configuration](firmware/include/board_config.h) · [PlatformIO environments](platformio.ini). See the [test guide](docs/motor-test.md) for wiring and serial commands.
+Firmware: [motor driver](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/motor.c) · [driver interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/motor.h) · [test application](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/motor_test.c) · [board configuration](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/board_config.h) · [PlatformIO environments](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/platformio.ini). See the [test guide](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/docs/motor-test.md) for wiring and serial commands.
 
 #### 1.7 Requirement verification status
 
