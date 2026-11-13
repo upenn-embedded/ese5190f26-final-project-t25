@@ -19,7 +19,7 @@
 | Location | Contents |
 | --- | --- |
 | [`firmware/`](firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
-| [`hardware/`](hardware/README.md) | FSR electronics diagram and enclosure CAD sources/exports |
+| [`hardware/`](hardware/README.md) | FSR and motor circuit diagrams and enclosure CAD sources/exports |
 | [`docs/resource-map.md`](docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
 | `sprint1/evidence/` | Original Sprint 1 hardware logs |
 | `sprint1/assets/` | Sprint 1 plots and presentation images |
@@ -272,23 +272,43 @@ This build uses a blocking 200 ms delay and prints about 5 lines per second. Tha
 | F4: Signal separation (HRS-01) | Record repeated unloaded and loaded readings for each sensor | Loaded mean minus unloaded mean is at least 5 × the unloaded standard deviation |
 | F5: Load sweep | Place one sensor on a scale and press it through a 10 mm pad. Increase the load from 0 lb in steps of about 10 lb up to the sensor's rated 110 lb (500 N), holding each step for a few seconds. Convert the ADC reading to volts and subtract the unloaded voltage to get ΔV | ΔV rises with every load step. A plot of weight (lb) against ΔV (V) is saved for each sensor |
 
-### 2. Requirement verification status
+#### 1.6 Vibration motor
 
-#### HRS-02 IMU readings: communication and bench response verified
+We replaced the planned LRA setup with a compact ERM coin motor (Adafruit 1201) for a smaller, simpler haptic implementation. An IRLB3813 MOSFET drives the motor from PD3 / OC2B (J201-4), with a common MCU/motor ground. The circuit includes a flyback diode, gate resistors, motor suppression, and supply decoupling capacitors.
+
+![Vibration motor driver circuit](hardware/electronics/motor/motor_driver.png)
+
+The standalone `motor_test` firmware uses Timer2 for 976.56 Hz PWM, Timer0 for a 1 ms cue scheduler, and USART0 at 9600 baud. Each cue lasts 150 ms. Start/stop, 60/90/120 cues/min, duty adjustment in 10-percentage-point steps (0–100%), and status commands all passed bench testing. Cue intervals were measured with an oscilloscope; mean interval error meets the SRS-04 limit of 5%.
+
+Firmware: [motor driver](firmware/src/drivers/motor.c) · [driver interface](firmware/include/motor.h) · [test application](firmware/src/motor_test.c) · [board configuration](firmware/include/board_config.h) · [PlatformIO environments](platformio.ini). See the [test guide](docs/motor-test.md) for wiring and serial commands.
+
+#### 1.7 Requirement verification status
+
+##### HRS-02 IMU readings: communication and bench response verified
 
 HRS-02 verification covers communication, known-axis motion tests, and signal checks before and after walking. This week, we verified communication and checked the six-axis response on the bench.
 
-#### SRS-06 UART logging: format and continuity verified
+##### SRS-06 UART logging: format and continuity verified
 
 SRS-06 requires timestamped records over UART in a documented tabular format, with no missing or malformed records during a five-minute test. This week, we verified the format and continuity at the raw-sample level.
 
-#### HRS-01 FSR channels: not yet verified
+##### HRS-01 FSR channels: not yet verified
 
 HRS-01 requires four independently readable FSR channels, with loaded and unloaded signals separated by at least five times the unloaded noise standard deviation. This week, the divider circuit and the four-channel read-out firmware were prepared. No measurement has been made, because the sensors have not arrived. Tests F1–F4 above will be run on delivery.
 
-### 3. Overall project status and known issues
+##### SRS-04 Rhythmic feedback: passed in standalone testing
+
+All three cue rates work with mean interval error within 5%.
+
+##### HRS-04 Haptic subsystem: partially verified
+
+The ERM driver works on the bench, replacing the proposed LRA setup. In the bench perception test, every vibration cue was clearly felt at duty cycles above 20%.
+
+### 2. Overall project status and known issues
 
 The IMU firmware can continuously output six-axis data with sequence numbers and timestamps on the bench, perform stationary bias calibration, and recover automatically after disconnection. It is still a standalone build: FSR, TFT, vibration motor, and Flash functions have not been integrated, and the IMU has not been mounted on the leg. The enclosure remains a CAD design. The gait state machine will combine IMU data with FSR contact information to identify stance and swing. Mounting, axis mapping, walking data, and firmware integration are still needed.
+
+Motor hardware and standalone firmware are working. The TFT, SPI Flash, power-supply components, and spare components have not yet arrived. Next steps are shared timing/UART integration, vibration-interference checks, and supply measurements under combined load.
 
 Known issues and risks:
 
@@ -304,27 +324,17 @@ FSR status: the front-end circuit is designed and the four-channel test firmware
 4. **Sensor response under walking loads is unknown.** The GHF-10 is rated for 0–500 N. Whether its output is distinguishable at light contact and does not saturate at heel strike has to be measured on the insole.
 5. **Pin budget for a second insole.** The current build reads four channels, enough for one insole. PC4 and PC5 are in use by I²C for the IMU, which leaves ADC0–ADC3 and ADC6–ADC7 as free analog inputs. Reading eight sensors would need an analog multiplexer or an external ADC. No decision has been made.
 
-### 4. Plans for next week
+### 3. Plans for next week
 
-First, measure I²C voltage levels and IMU service timing with an oscilloscope. This comes first because any required level shifting will affect the wiring and enclosure.
+Assignments and time estimates are provisional; estimates exclude parts-delivery and printing time.
 
-Second, temporarily mount the IMU on the lower leg and map the sensor axes to body axes. Photograph the mounting position and orientation, record three motions in known directions, and document how X/Y/Z correspond to forward/backward, left/right, and up/down, including signs.
-
-Third, record standing, leg swings, and slow, normal, and fast walking while wearing the IMU. Save at least one complete log for each condition. Check calibration success while standing and report peak readings on each axis during walking to assess whether ±500 °/s and ±4 g are sufficient.
-
-Fourth, agree on a shared timebase and frame interface with FSR, then combine both into one firmware build. The build should output IMU and FSR data using the same 1 ms timebase. Repeat the 60 s recording after integration, with no dropped IMU samples.
-
-Fifth, implement the first gait state machine. Replay the walking logs from Step 3 offline to produce stance/swing transition events, then verify that live walking produces the same event types over UART.
-
-In parallel, check the actual connector dimensions, then print and test-fit the enclosure.
-
-On the FSR side, the first step is to build the four dividers on a breadboard and run the bring-up firmware. All four channels should print over UART, and tests F1–F3 should pass, with a saved log and a photo of the setup. If the sensors are still missing, run the same checks with a potentiometer in place of each FSR.
-
-Next, measure signal separation for HRS-01. Record unloaded and loaded readings for all four sensors and report the separation for each channel in multiples of the unloaded standard deviation. Run the load sweep F5 on the same setup and plot weight against ΔV for each sensor.
-
-Then replace the blocking loop with 100 Hz sampling on the shared 1 ms timebase. FSR samples should carry sequence numbers and timestamps in the frame format agreed with the IMU side. This is the FSR half of the fourth step above.
-
-After that, write the first version of baseline and threshold calibration for SRS-01. It should set an unloaded baseline and a contact threshold for each channel in under 20 s, and five repeated runs should give consistent thresholds.
+| Task | Estimate | Owner | Goal |
+| --- | --- | --- | --- |
+| Validate the wearable IMU | 4–6 h | Changyuan Lin | Check bus levels, mount and map the IMU, and record calibration and walking data |
+| Bring up and calibrate the FSRs | 4–6 h | Yiyu Lu | Verify four-channel response and signal separation; implement baseline calibration |
+| Integrate sensing and gait detection | 6–8 h | Jian Dang | Combine IMU/FSR acquisition on a shared timebase and output stance/swing events |
+| Integrate and validate motor feedback | 3–4 h | Jian Dang | Update the ERM documentation and check cues, perception, interference, and supply rails with sensing/display active |
+| Print and fit the enclosure | 2–3 h | Yiyu Lu | Check component fit, connectors, and wearable mounting |
 
 ## Sprint Review #2
 
