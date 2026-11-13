@@ -231,7 +231,7 @@ An unloaded sensor is close to an open circuit, so the expected unloaded reading
 | FSR3 | PC2 / ADC2 | Lateral forefoot |
 | FSR4 | PC3 / ADC3 | Big toe |
 
-**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [fsr_test/main.c](sprint1/fsr_test/main.c).
+**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [fsr_test/main.c](sprint1/fsrmain.c).
 
 | Item | Setting |
 | --- | --- |
