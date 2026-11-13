@@ -212,6 +212,47 @@ Status: **design complete; not yet printed.**
 
 CAD models and review PDFs are available in the [CAD folder](sprint1/CAD/enclosure_V2/). A [transparent isometric view](sprint1/assets/cad_transparent_iso.png) is also available.
 
+#### 1.5 FSR front end and bring-up firmware
+
+Status: **circuit designed and test firmware written; not yet tested with sensors.** The GHF-10 force sensors have not been delivered.
+
+**Circuit.** Each FSR is one half of a voltage divider. The sensor connects the 5 V rail (AVcc) to the ADC node, and a fixed 68 kΩ resistor connects the node to ground. The 68 kΩ value comes from the measurement circuit in the GHF10-500N datasheet. A 100 nF capacitor from the node to ground is planned as a filter. The node voltage rises with force:
+
+V<sub>ADC</sub> = 5 V × 68 kΩ / (R<sub>FSR</sub> + 68 kΩ)
+
+An unloaded sensor is close to an open circuit, so the expected unloaded reading is near 0.
+
+![FSR front end, one insole, four channels](sprint1/assets/fsr_frontend.png)
+
+| Channel | MCU pin | Planned insole position |
+| --- | --- | --- |
+| FSR1 | PC0 / ADC0 | Heel |
+| FSR2 | PC1 / ADC1 | Medial forefoot |
+| FSR3 | PC2 / ADC2 | Lateral forefoot |
+| FSR4 | PC3 / ADC3 | Big toe |
+
+**Bring-up firmware.** The test build is bare-metal C on the ATmega328PB, separate from the IMU build. Its only job is to show that all four channels can be read. Source: [fsr_test/main.c](sprint1/fsr_test/main.c).
+
+| Item | Setting |
+| --- | --- |
+| ADC reference | AVcc (5 V), 10-bit result, about 4.9 mV per LSB |
+| ADC clock | 16 MHz / 128 = 125 kHz; one conversion takes 13 ADC clocks, about 104 µs |
+| Channels | ADC0–ADC3, read one after another by polling; digital input buffers on PC0–PC3 disabled |
+| Output | UART at 9600 baud, transmit only, one line every 200 ms |
+| Line format | `FSR1:<0–1023>  FSR2:<0–1023>  FSR3:<0–1023>  FSR4:<0–1023>` |
+
+This build uses a blocking 200 ms delay and prints about 5 lines per second. That is enough to check wiring and sensor response by hand. It is too slow for gait events and will be replaced before integration (see plans).
+
+**Test procedure for when the sensors arrive.**
+
+| Test | Procedure | Pass condition |
+| --- | --- | --- |
+| F1: Unloaded reading | Record 60 s with nothing on the sensors | All four channels read near 0 and stay stable |
+| F2: Loaded response | Press each sensor in turn by hand, then by standing on it | The pressed channel rises clearly and returns after release |
+| F3: Channel independence | Press one sensor at a time | The other three channels do not follow |
+| F4: Signal separation (HRS-01) | Record repeated unloaded and loaded readings for each sensor | Loaded mean minus unloaded mean is at least 5 × the unloaded standard deviation |
+| F5: Load sweep | Place one sensor on a scale and press it through a 10 mm pad. Increase the load from 0 lb in steps of about 10 lb up to the sensor's rated 110 lb (500 N), holding each step for a few seconds. Convert the ADC reading to volts and subtract the unloaded voltage to get ΔV | ΔV rises with every load step. A plot of weight (lb) against ΔV (V) is saved for each sensor |
+
 ### 2. Requirement verification status
 
 #### HRS-02 IMU readings: communication and bench response verified
@@ -222,6 +263,10 @@ HRS-02 verification covers communication, known-axis motion tests, and signal ch
 
 SRS-06 requires timestamped records over UART in a documented tabular format, with no missing or malformed records during a five-minute test. This week, we verified the format and continuity at the raw-sample level.
 
+#### HRS-01 FSR channels: not yet verified
+
+HRS-01 requires four independently readable FSR channels, with loaded and unloaded signals separated by at least five times the unloaded noise standard deviation. This week, the divider circuit and the four-channel read-out firmware were prepared. No measurement has been made, because the sensors have not arrived. Tests F1–F4 above will be run on delivery.
+
 ### 3. Overall project status and known issues
 
 The IMU firmware can continuously output six-axis data with sequence numbers and timestamps on the bench, perform stationary bias calibration, and recover automatically after disconnection. It is still a standalone build: FSR, TFT, vibration motor, and Flash functions have not been integrated, and the IMU has not been mounted on the leg. The enclosure remains a CAD design. The gait state machine will combine IMU data with FSR contact information to identify stance and swing. Mounting, axis mapping, walking data, and firmware integration are still needed.
@@ -231,6 +276,14 @@ Known issues and risks:
 1. **I²C voltage margin has not been measured (HRS-05).** The MCU runs at 5 V, while the bus is pulled up to 3.3 V. The firmware disables the MCU's internal pull-ups to 5 V. Communication currently works, but the margin between the 3.3 V high level and the 5 V MCU's input threshold has not been measured. Level shifting may be needed.
 2. **Calibration success while worn is unknown.** The threshold is about 3 °/s. T2 and the first T3 attempt showed that motion on a single axis could exceed this threshold when the module was propped at an angle without being secured. There is no data yet on whether calibration passes reliably while standing with the IMU strapped to the leg.
 3. **The selected ranges have not been checked against walking data.** ±500 °/s and ±4 g are initial settings. Hand motion has already driven one gyro axis to full scale. Lower-leg angular velocity and impact acceleration during walking have not yet been measured to check whether these ranges are sufficient.
+
+FSR status: the front-end circuit is designed and the four-channel test firmware is written, but nothing has been measured with real sensors. The FSR code is a separate build from the IMU firmware. It uses a different baud rate (9600 instead of 250000) and a blocking delay instead of the shared 1 ms timebase.
+
+1. **Sensors not delivered.** Eight GHF-10 sensors are on order. All FSR results, including HRS-01, depend on their arrival.
+2. **High source impedance at the ADC.** The divider's source impedance can reach 68 kΩ, while the ATmega ADC is specified for sources of about 10 kΩ or less. The 100 nF capacitor at each node is intended to cover this. The effect on readings and on crosstalk between channels has not been measured.
+3. **Divider rail must match the ADC reference.** The firmware uses AVcc (5 V) as the reference. If the dividers were powered from 3.3 V, the top third of the ADC range would be unused.
+4. **Sensor response under walking loads is unknown.** The GHF-10 is rated for 0–500 N. Whether its output is distinguishable at light contact and does not saturate at heel strike has to be measured on the insole.
+5. **Pin budget for a second insole.** The current build reads four channels, enough for one insole. PC4 and PC5 are in use by I²C for the IMU, which leaves ADC0–ADC3 and ADC6–ADC7 as free analog inputs. Reading eight sensors would need an analog multiplexer or an external ADC. No decision has been made.
 
 ### 4. Plans for next week
 
@@ -245,6 +298,14 @@ Fourth, agree on a shared timebase and frame interface with FSR, then combine bo
 Fifth, implement the first gait state machine. Replay the walking logs from Step 3 offline to produce stance/swing transition events, then verify that live walking produces the same event types over UART.
 
 In parallel, check the actual connector dimensions, then print and test-fit the enclosure.
+
+On the FSR side, the first step is to build the four dividers on a breadboard and run the bring-up firmware. All four channels should print over UART, and tests F1–F3 should pass, with a saved log and a photo of the setup. If the sensors are still missing, run the same checks with a potentiometer in place of each FSR.
+
+Next, measure signal separation for HRS-01. Record unloaded and loaded readings for all four sensors and report the separation for each channel in multiples of the unloaded standard deviation. Run the load sweep F5 on the same setup and plot weight against ΔV for each sensor.
+
+Then replace the blocking loop with 100 Hz sampling on the shared 1 ms timebase. FSR samples should carry sequence numbers and timestamps in the frame format agreed with the IMU side. This is the FSR half of the fourth step above.
+
+After that, write the first version of baseline and threshold calibration for SRS-01. It should set an unloaded baseline and a contact threshold for each channel in under 20 s, and five repeated runs should give consistent thresholds.
 
 ## Sprint Review #2
 
