@@ -308,9 +308,9 @@ Assignments and time estimates are provisional; estimates exclude parts-delivery
 | Task | Estimate | Owner | Goal |
 | --- | --- | --- | --- |
 | Validate the wearable IMU | 4–6 h | Changyuan Lin | Check bus levels, mount and map the IMU, and record calibration and walking data |
-| Bring up and calibrate the FSRs | 4–6 h | Yiyu Lu | Verify four-channel response and signal separation; implement baseline calibration |
+| Bring up and calibrate the FSRs | 4–6 h | Jian Dang | Verify four-channel response and signal separation; implement baseline calibration |
 | Integrate sensing and gait detection | 6–8 h | Jian Dang | Combine IMU/FSR acquisition on a shared timebase and output stance/swing events |
-| Integrate and validate motor feedback | 3–4 h | Jian Dang | Update the ERM documentation and check cues, perception, interference, and supply rails with sensing/display active |
+| Integrate and validate motor feedback | 3–4 h | Yiyu Lu | Update the ERM documentation and check cues, perception, interference, and supply rails with sensing/display active |
 | Print and fit the enclosure | 2–3 h | Yiyu Lu | Check component fit, connectors, and wearable mounting |
 
 ## Sprint Review #2
