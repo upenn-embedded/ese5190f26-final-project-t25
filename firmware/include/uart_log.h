@@ -5,10 +5,8 @@
 #include <stdbool.h>
 #include <avr/pgmspace.h>
 
-/* USART0：TX 由 UDRE 中断从发送队列取字节，RX 由主循环轮询单字节命令。 */
 void uart_log_initialize(void);
 
-/* 仅由主循环调用；一次构造一行，整行入队或丢弃，不等待串口。 */
 void log_begin_line(void);
 void log_character(char value);
 void log_text_p(PGM_P text);

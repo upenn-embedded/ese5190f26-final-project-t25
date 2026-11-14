@@ -1,4 +1,3 @@
-/* GaitSense：LSM6DSO 寄存器配置、状态读取与六轴读取。 */
 #include "lsm6dso.h"
 #include "timebase.h"
 
@@ -14,7 +13,6 @@ static imu_error_t lsm6dso_write_register(uint8_t reg, uint8_t value)
     return twi0_transfer_registers(reg, &value, 1U, true);
 }
 
-/* 写入后立刻回读；读回的值不同则报 IO_CONFIG。 */
 static imu_error_t lsm6dso_write_verified(uint8_t reg, uint8_t value)
 {
     uint8_t got = 0;
@@ -41,7 +39,6 @@ imu_error_t imu_configure(void)
         if (error != IO_OK) return error;
         if (time_has_elapsed(reset_start, LSM6DSO_RESET_LIMIT_MS)) return IO_RESET_TIMEOUT;
     } while (v & LSM6DSO_CTRL3_C_SW_RESET);
-    /* 关闭 I3C：只置 CTRL9_XL 的 I3C_disable，其余位保持复位后的值。 */
     error = lsm6dso_read_register(LSM6DSO_CTRL9_XL, &v);
     if (error != IO_OK) return error;
     v |= LSM6DSO_CTRL9_XL_I3C_DISABLE;

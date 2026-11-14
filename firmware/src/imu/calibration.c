@@ -1,12 +1,11 @@
-/* GaitSense：命令、校准状态与日志适配；数值算法在gyro_bias.h。 */
 #include "calibration.h"
 #include "uart_log.h"
 #include "gyro_bias.h"
 
-static gyro_bias_t bias; /* 静态零初始化即 GB_IDLE/GB_NONE */
+static gyro_bias_t bias;
 static uint32_t cal_id;
-static uint8_t cal_reported_state = 255U; /* 255 不是任何状态，保证下一轮上报 */
-static uint8_t bias_divider; /* 仅上电清零，不随c/x或通信重试重置。 */
+static uint8_t cal_reported_state = 255U;
+static uint8_t bias_divider;
 
 static void calibration_log_state_text(void)
 {
@@ -29,13 +28,11 @@ static void calibration_log_reason_text(void)
     }
 }
 
-/* 每轮先处理一个命令；状态变化时输出一行状态，变为READY时紧跟一行零偏。 */
 void calibration_service(uint32_t now)
 {
     uint8_t command;
     if (uart_read_command(&command)) {
         if (command == 'c' || command == 'C') {
-            /* c 总是开始一次新校准；进行中的校准或已有的零偏被放弃。 */
             ++cal_id;
             gb_start(&bias, now);
             cal_reported_state = 255U;
@@ -88,7 +85,6 @@ void calibration_process_frame(imu_frame_t *frame)
     if (!frame->raw_valid) return;
     gb_push(&bias, frame->t_poll_ms, frame->gyro_raw);
     if (bias.state == GB_READY) {
-        /* 每帧提供整数mdps；数据处理不依赖日志是否入队。 */
         for (axis = 0; axis < 3U; ++axis)
             frame->gyro_mdps[axis] = gb_correct_mdps(&bias, axis, frame->gyro_raw[axis]);
         frame->cal_valid = true;

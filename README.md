@@ -12,26 +12,20 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t25
 
-**GitHub Pages Website URL:**
+**GitHub Pages Website URL:** TBD
 
 ## Repository layout and development
 
 | Location | Contents |
 | --- | --- |
-| [`firmware/`](firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
-| [`hardware/`](hardware/README.md) | FSR and motor circuit diagrams and enclosure CAD sources/exports |
-| [`docs/resource-map.md`](docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
+| [`firmware/`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
+| [`hardware/`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/hardware/README.md) | FSR and motor circuit diagrams and enclosure CAD sources/exports |
+| [`docs/resource-map.md`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
 | `sprint1/evidence/` | Original Sprint 1 hardware logs |
 | `sprint1/assets/` | Sprint 1 plots and presentation images |
 | `images/` | Proposal diagrams and reference images |
 
-Build the current standalone FSR test from the repository root:
-
-```sh
-pio run
-```
-
-Open the repository root in VS Code with PlatformIO. See the [firmware guide](firmware/README.md) for build, upload, and source layout. The FSR application preserves the original test behavior; the IMU firmware described below builds as the `imu_bringup` environment. The root `README.pdf` is an earlier submission snapshot, not an automatically updated copy of this Markdown; regenerate it for the next submission.
+Open the repository root in VS Code with PlatformIO and select an environment (`fsr_bringup`, `motor_test`, or `imu_bringup`) to build and upload. From the command line, `pio run` builds the default environment, `fsr_bringup`; use `pio run -e <environment>` for the others. See the [firmware guide](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/README.md) for details.
 
 ## Final Project Proposal
 

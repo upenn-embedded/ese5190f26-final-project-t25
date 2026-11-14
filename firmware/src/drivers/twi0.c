@@ -1,11 +1,10 @@
-/* GaitSense：带超时的 TWI0 事务和总线恢复。 */
 #include <avr/io.h>
 #include <util/delay.h>
 #include "twi0.h"
 #include "timebase.h"
 #include "uart_log.h"
 
-#define IMU_ADDR 0x6B /* LSM6DSO 七位地址，SA0 接高 */
+#define IMU_ADDR 0x6B
 #define BUS_PINS (_BV(PC4) | _BV(PC5))
 #define TWI_LIMIT_MS 5U
 

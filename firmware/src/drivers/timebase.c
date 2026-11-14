@@ -1,4 +1,3 @@
-/* GaitSense：Timer1 1 ms 时基（16 MHz / 64 / 250）。 */
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <util/atomic.h>

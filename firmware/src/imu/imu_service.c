@@ -1,4 +1,3 @@
-/* GaitSense：六轴轮询、完整帧发布、有间隔的配置重试，以及 S/#E/#C 日志行。 */
 #include "imu_service.h"
 #include "timebase.h"
 #include "uart_log.h"
@@ -7,11 +6,6 @@
 #define IMU_RETRY_MS 1000U
 #define IMU_WARMUP_MS 200U
 #define IMU_STALE_MS 100U
-/* 退避：从观察到数据就绪的时刻(last_ready_ms，即读完STATUS时)起算，
- * 这段时间内不轮询STATUS。不丢样的条件是：退避 + 一次STATUS读(约0.4 ms)
- * + 退避结束时主循环里其他任务的阻塞 < 实际采样周期(104 Hz，约9.6 ms)；
- * 否则每个周期都读晚一点，最终周期性丢样。8 ms 时余量约1.2 ms；
- * 要加大余量应调小退避（代价是多几次STATUS轮询），不能调大。 */
 #define IMU_DATA_HOLDOFF_MS 8U
 
 static uint32_t last_retry_ms, configured_at_ms, last_ready_ms;
@@ -28,14 +22,13 @@ static bool publish_frame(imu_frame_t *frame, uint32_t observed, uint32_t done,
 {
     uint8_t axis;
     *frame = (imu_frame_t){0};
-    frame->seq = ++sequence; /* 包括错误事件；序号不依赖日志是否发送成功。 */
+    frame->seq = ++sequence;
     frame->t_poll_ms = observed;
     frame->t_done_ms = done;
     frame->io_error = error;
     frame->raw_valid = raw != 0;
     if (raw) {
         for (axis = 0; axis < 3U; ++axis) {
-            /* 芯片寄存器顺序 GXYZ、AXYZ；对外数组均为 XYZ。 */
             frame->gyro_raw[axis] = decode_axis(raw + axis * 2U);
             frame->accel_raw[axis] = decode_axis(raw + 6U + axis * 2U);
         }
@@ -55,7 +48,7 @@ void log_raw_sample(const imu_frame_t *frame)
             log_int32(i < 3U ? frame->accel_raw[i] : frame->gyro_raw[i - 3U]);
     }
     log_character(','); log_character(frame->raw_valid ? '1' : '0');
-    log_send_line(); /* 队列丢行不改变服务帧及其序号。 */
+    log_send_line();
 }
 
 void log_imu_error(imu_error_t error)
@@ -75,7 +68,6 @@ void log_imu_error(imu_error_t error)
     log_send_line();
 }
 
-/* 每次配置成功后输出：量程/速率说明和 S 行的列名。 */
 static void log_imu_configuration(void)
 {
     log_begin_line(); LOG_TEXT("#C,ODR=104,A=4g,G=500dps,warmup_ms="); log_uint32(IMU_WARMUP_MS);
@@ -121,7 +113,6 @@ bool imu_service(imu_frame_t *frame)
     if (error != IO_OK) {
         sensor_running = false;
         last_retry_ms = done_ms;
-        /* 任一步失败都丢弃整帧，不解码部分读到的轴数据。 */
         return publish_frame(frame, observed_ms, done_ms, error, 0);
     }
     last_ready_ms = observed_ms;
