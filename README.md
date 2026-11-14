@@ -12,7 +12,6 @@
 
 **GitHub Repository URL:** https://github.com/upenn-embedded/ese5190f26-final-project-t25
 
-**GitHub Pages Website URL:** TBD
 
 ## Repository layout and development
 
