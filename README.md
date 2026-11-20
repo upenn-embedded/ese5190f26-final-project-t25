@@ -325,7 +325,7 @@ In Sprint 1 the IMU firmware (v0.4.0) logged raw samples on the bench. It now re
 | Acquisition ([`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c), [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c)) | The sensor FIFO is read in stream mode instead of polling for data readiness. Ranges were widened from ±4 g and ±500 °/s to ±8 g and ±1000 °/s. The rate is still 104 Hz |
 | Gait detection ([`gait_detect`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c)) | A state machine processes each frame as it arrives, using integer arithmetic on raw `gz` (shank flexion rate) and `ay` (impact axis) |
 | Output | `G` lines report toe-off, mid-swing peak, and heel strike. `P` lines report cycle, stance, and swing durations |
-| Capture tools | A PC script records timed, labeled segments and checks sample rate, sequence continuity, clipping, and calibration quality |
+| Capture tools ([`gs_capture.py`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/tools/gs_capture.py), [`check_capture.py`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/tools/check_capture.py)) | A PC script records timed, labeled segments and checks sample rate, sequence continuity, clipping, and calibration quality. Usage is in the [firmware README](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/README.md#recording-imu-logs) |
 
 Output formats: `G,kind,t_ms,value_raw,detected_ms` and `P,t_ms,cycle_ms,stance_ms,swing_ms`.
 

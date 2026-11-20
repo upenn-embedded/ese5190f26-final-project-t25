@@ -3,25 +3,18 @@
 #include <util/atomic.h>
 #include "uart_log.h"
 
-// 环形缓冲的写指针(head, main 写)和读指针(tail, 中断写)
-//tx_head 和 tx_tail 都是 0~255 的数字，表示 tx[256] 数组里的位置
-//注释里的“指针”是数据结构的说法，意思是“指向某个位置的标记”。
-//tx_head（写指针）：下一个新字节该写到哪个位置。
-//tx_tail（读指针）：下一个该发出去的字节在哪个位置。
 static volatile uint8_t tx_head, tx_tail;
-static uint8_t tx[256];/// 发送环形缓冲。长度恰好 256，uint8_t 下标自动回绕
-static char line[160];//正在拼接的一行
-static uint8_t line_len; // 当前行长度
+static uint8_t tx[256];
+static char line[160];
+static uint8_t line_len;
 
-//中断函数从 SRAM 里的 tx 数组取出一个字节，
-//写进 USART0 的硬件寄存器 UDR0
-ISR(USART0_UDRE_vect) // 发送数据寄存器 UDR0 空了就进来
+ISR(USART0_UDRE_vect)
 {
-    if (tx_tail == tx_head) { // 缓冲里没有数据了
-        UCSR0B &= (uint8_t)~(1 << UDRIE0);// 关掉这个中断，否则会不停地进来
+    if (tx_tail == tx_head) {
+        UCSR0B &= (uint8_t)~(1 << UDRIE0);
     } else {
-        UDR0 = tx[tx_tail]; //把下一个字节交给硬件
-        ++tx_tail;//// 读指针前进，255 之后自动变 0
+        UDR0 = tx[tx_tail];
+        ++tx_tail;
     }
 }
 
@@ -36,19 +29,16 @@ void uart_log_initialize(void)
     UCSR0B = (1 << TXEN0) | (1 << RXEN0); /* Single-byte c/x commands, main-loop RX. */
 }
 
-void log_begin_line(void) { line_len = 0; } // 清空行缓冲
+void log_begin_line(void) { line_len = 0; }
 
 void log_character(char c)
 {
-    // 追加一个字符，没满才追加，满了静默丢弃（不会越界）
     if (line_len < sizeof(line)) line[line_len++] = c;
 }
 
 void log_text_p(PGM_P p)
 {
-    //追加一个从flash读取的字符串
     char c;
-    // 从 Flash 逐字节读到 '\0' 为止
     while ((c = (char)pgm_read_byte(p++)) != '\0')
     {
         log_character(c);
@@ -95,13 +85,11 @@ bool log_send_line(void)
 
 uint8_t log_tx_free(void)
 {
-    // 空位 = tail - head - 1（模 256），最多 255
     return (uint8_t)(tx_tail - tx_head - 1U);
 }
 
 void log_startup(uint8_t boot_clkpr)
 {
-    //打印初始化参数
     log_begin_line();
     LOG_TEXT("#C,GaitSense_v0.6.1-dev,CPU_cfg=");
     log_uint32(F_CPU);
@@ -113,7 +101,6 @@ void log_startup(uint8_t boot_clkpr)
     log_send_line();
 }
 
-//轮询读取一个字节
 bool uart_read_command(uint8_t *command)
 {
     uint8_t flags = UCSR0A; 

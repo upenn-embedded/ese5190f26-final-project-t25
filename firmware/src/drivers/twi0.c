@@ -4,9 +4,9 @@
 #include "timebase.h"
 #include "uart_log.h"
 
-#define IMU_ADDR 0x6B  // LSM6DSO 7 位地址（SA0 脚接高时是 0x6B，接低是 0x6A）
-#define BUS_PINS ((1 << PC4) | (1 << PC5)) // SDA 和 SCL 两个引脚的掩码
-#define TWI_LIMIT_MS 5U  // 一次传输的总超时
+#define IMU_ADDR 0x6B
+#define BUS_PINS ((1 << PC4) | (1 << PC5))
+#define TWI_LIMIT_MS 5U
 
 void twi0_initialize(void)
 {
@@ -19,7 +19,7 @@ void twi0_initialize(void)
     TWCR0 = (1 << TWEN);
 }
 
-static bool twi_wait_scl_released(void) // 等 SCL 变高，最多约 1 ms
+static bool twi_wait_scl_released(void)
 {
     uint8_t tries;
     for (tries = 0; tries < 100U; ++tries) {

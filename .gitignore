@@ -17,6 +17,9 @@ compile_commands.json
 *.srec
 *.atsuo
 
+# Local IMU capture logs
+tools/data/
+
 # Python caches (CAD scripts)
 __pycache__/
 *.pyc
