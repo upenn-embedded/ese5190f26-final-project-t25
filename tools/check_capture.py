@@ -85,9 +85,32 @@ def check_calibration(lines, gyro_scale):
     return {"bias_lsb": [v / 256 for v in bias_q8], "pp": pp, "trend": trend, "warns": warns}
 
 
+def check_fsr(rows, malformed=0):
+    """Check shared-build F frames separately from IMU S/#F records."""
+    if not rows and not malformed:
+        return True
+    if not rows:
+        print(f"  FSR: {malformed} malformed records, no valid records")
+        return False
+    gaps = sum(b[0] != a[0] + 1 for a, b in zip(rows, rows[1:]))
+    dt = [b[1] - a[1] for a, b in zip(rows, rows[1:])]
+    bad_dt = sum(d <= 0 or d > 20 for d in dt)
+    # Counters are cumulative from boot. Compare within this segment, not earlier runs.
+    skipped = rows[-1][-2] - rows[0][-2]
+    dropped = rows[-1][-1] - rows[0][-1]
+    uncalibrated = sum(row[-11] != 1 for row in rows if len(row) in (17, 21))
+    print(f"  FSR: {len(rows)} frames, seq gaps {gaps}, interval warnings {bad_dt}, "
+          f"skipped ticks {skipped}, dropped log lines {dropped}, malformed {malformed}")
+    if uncalibrated:
+        print(f"  FSR: {uncalibrated} frames before successful calibration; contact/duration fields are not valid")
+    return not (gaps or bad_dt or skipped or dropped or malformed)
+
+
 def check(path, scales=None):
     acc_scale, gyro_scale = scales or scales_for(path)
     S, K, E, F, R, boots = [], [], [], [], [], 0
+    fsr_rows, fsr_malformed = [], 0
+    imu_drop_counts = []
     lines = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -99,11 +122,28 @@ def check(path, scales=None):
                     lines.append(("S", S[-1]))
                 except ValueError:
                     pass
+            elif p[0] == "F":
+                try:
+                    if len(p) not in (13, 18, 22):
+                        raise ValueError("unexpected FSR frame length")
+                    row = [int(x) for x in p[1:]]
+                    channels = 8 if len(p) == 13 else len(p) - 14
+                    if any(v < 0 or v > 1023 for v in row[2:2 + channels]):
+                        raise ValueError("ADC out of range")
+                    fsr_rows.append(row)
+                except ValueError:
+                    fsr_malformed += 1
             elif p[0] == "#K":
                 K.append(line)
                 lines.append(("K", line))
             elif p[0] == "#E":
                 E.append(line)
+            elif p[0] == '#D':
+                try:
+                    kv = dict(item.split('=', 1) for item in p[1:])
+                    imu_drop_counts.append(int(kv['imu_dropped']))
+                except (ValueError, KeyError):
+                    E.append('Malformed transport status: '+line)
             elif p[0] == "#F":
                 F.append(line)
             elif p[0] == "#R":
@@ -143,12 +183,18 @@ def check(path, scales=None):
     # At rest the acceleration magnitude should be about 1 g. If it is clearly not,
     # the range reported in the log does not match the range the sensor is using.
     base = os.path.basename(path)
+    if base == 'session.log':
+        base = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(path))))
     amag = (sum(st.mean(c) ** 2 for c in cols[:3]) ** 0.5) * acc_scale
     scale_bad = base.startswith(("static", "cal")) and not 0.85 <= amag <= 1.15
     if scale_bad:
         print(f"  !! acceleration magnitude at rest is {amag:.2f} g, not about 1 g: the range reported by "
               "the firmware does not match the sensor. Do a clean build and flash again")
-    ok = not (clipped or E or R or gaps or long_dt or scale_bad)
+    fsr_ok = check_fsr(fsr_rows, fsr_malformed)
+    imu_dropped = imu_drop_counts[-1]-imu_drop_counts[0] if len(imu_drop_counts) >= 2 else 0
+    if imu_drop_counts:
+        print(f'  IMU unsent frames: {imu_dropped} between status snapshots; {imu_drop_counts[-1]} cumulative from boot')
+    ok = not (clipped or E or R or gaps or long_dt or scale_bad or imu_dropped) and fsr_ok
     print("  result: " + ("pass" if ok else "items to check, see above"))
     return {
         "ok": ok,

@@ -5,11 +5,48 @@
 #include <util/delay.h>
 
 static uint16_t baseline[FSR_COUNT];
+static uint32_t cal_sum[FSR_COUNT];
+static uint8_t cal_samples;
+static fsr_cal_state_t cal_state;
+
+void fsr_cal_start(void)
+{
+    uint8_t i;
+    for (i = 0; i < FSR_COUNT; ++i) cal_sum[i] = 0;
+    cal_samples = 0;
+    cal_state = FSR_CAL_RUNNING;
+}
+
+void fsr_cal_abort(void) { cal_state = FSR_CAL_IDLE; }
+fsr_cal_state_t fsr_cal_state(void) { return cal_state; }
+
+static void calibration_sample(const uint16_t *raw)
+{
+    uint8_t i;
+    for (i = 0; i < FSR_COUNT; ++i) cal_sum[i] += raw[i];
+    if (++cal_samples < FSR_CAL_SAMPLES) return;
+    for (i = 0; i < FSR_COUNT; ++i) {
+        if (cal_sum[i] / FSR_CAL_SAMPLES > FSR_CAL_MAX_BASELINE) {
+            cal_state = FSR_CAL_FAILED;
+            return;
+        }
+    }
+    for (i = 0; i < FSR_COUNT; ++i)
+        baseline[i] = (uint16_t)(cal_sum[i] / FSR_CAL_SAMPLES);
+    cal_state = FSR_CAL_READY;
+}
 
 void fsr_init(void)
 {
     adc_init();
-    DIDR0 = 0xFF; /* digital input buffers off on ADC0-7 */
+    DDRC &= (uint8_t)~(FSR_COUNT == 8 ? 0x3F : 0x0F);
+    PORTC &= (uint8_t)~(FSR_COUNT == 8 ? 0x3F : 0x0F);
+#if FSR_COUNT == 8
+    DDRE &= (uint8_t)~((1 << PE2) | (1 << PE3));
+    PORTE &= (uint8_t)~((1 << PE2) | (1 << PE3));
+#endif
+    DIDR0 = FSR_COUNT == 8 ? 0xFF : 0x0F;
+    fsr_cal_abort();
 }
 
 static void read_all(uint16_t raw[FSR_COUNT])
@@ -21,27 +58,17 @@ static void read_all(uint16_t raw[FSR_COUNT])
     }
 }
 
+/* Blocking wrapper retained only for the standalone fsr_gait app. */
 bool fsr_calibrate(void)
 {
-    uint32_t sum[FSR_COUNT] = {0};
     uint16_t raw[FSR_COUNT];
-    uint8_t i;
-    uint8_t n;
-
-    for (n = 0; n < FSR_CAL_SAMPLES; ++n) {
+    fsr_cal_start();
+    while (cal_state == FSR_CAL_RUNNING) {
         read_all(raw);
-        for (i = 0; i < FSR_COUNT; ++i) {
-            sum[i] += raw[i];
-        }
+        calibration_sample(raw);
         _delay_ms(10);
     }
-    for (i = 0; i < FSR_COUNT; ++i) {
-        baseline[i] = (uint16_t)(sum[i] / FSR_CAL_SAMPLES);
-        if (baseline[i] > FSR_CAL_MAX_BASELINE) {
-            return false;
-        }
-    }
-    return true;
+    return cal_state == FSR_CAL_READY;
 }
 
 uint16_t fsr_baseline(uint8_t sensor)
@@ -117,12 +144,19 @@ static void update_foot(fsr_foot_t *f, const uint16_t *raw, const uint16_t *base
 
 void fsr_update(uint32_t now_ms, fsr_data_t *data)
 {
-    uint16_t raw[FSR_COUNT];
+    uint16_t *raw = data->raw;
     uint32_t both;
 
     read_all(raw);
+    if (cal_state == FSR_CAL_RUNNING) {
+        calibration_sample(raw);
+        return;
+    }
+    if (cal_state != FSR_CAL_READY) return;
     update_foot(&data->foot[FSR_LEFT], &raw[0], &baseline[0], now_ms);
+#if FSR_COUNT == 8
     update_foot(&data->foot[FSR_RIGHT], &raw[4], &baseline[4], now_ms);
+#endif
 
     both = (uint32_t)data->foot[FSR_LEFT].total + data->foot[FSR_RIGHT].total;
     data->left_pct = both ? (uint8_t)((data->foot[FSR_LEFT].total * 100UL + both / 2) / both) : 0;

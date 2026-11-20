@@ -8,7 +8,7 @@
 #include "board.h"
 #include "timebase.h"
 #include "uart_log.h"
-#include "twi0.h"
+#include "twi.h"
 
 static void clock_set_div1(void)
 {
@@ -31,7 +31,7 @@ uint8_t board_initialize(void)
     clock_set_div1();
     timebase_initialize();
     uart_log_initialize();
-    twi0_initialize();
+    twi_initialize();
     sei();
     return boot_clkpr;
 }

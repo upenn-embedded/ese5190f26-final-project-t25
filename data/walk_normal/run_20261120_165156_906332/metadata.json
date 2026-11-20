@@ -1,0 +1,13 @@
+{
+  "port": "COM9",
+  "baud": 250000,
+  "mode": "walk_normal",
+  "duration_requested_s": 30.0,
+  "started_utc": "2026-11-20T21:51:56.908600+00:00",
+  "source": "live_serial",
+  "processing": "firmware",
+  "configuration": [],
+  "stopped_utc": "2026-11-20T21:52:26.935355+00:00",
+  "stop_reason": "duration complete",
+  "preview_frames_skipped": 0
+}

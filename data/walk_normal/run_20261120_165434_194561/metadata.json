@@ -1,0 +1,21 @@
+{
+  "port": "COM9",
+  "baud": 250000,
+  "mode": "walk_normal",
+  "duration_requested_s": 30.0,
+  "started_utc": "2026-11-20T21:54:34.200195+00:00",
+  "source": "live_serial",
+  "processing": "host",
+  "configuration": [
+    "#C,GaitSense_v0.6.1-dev,CPU_cfg=16000000,CLKPR_boot=0x00,CLKPR_run=0x00,baud=250000",
+    "#C,app=merged,motor=1,processing=host,protocol=raw1,fsr_count=8,imu_twi=1,fsr_period_ms=10",
+    "#C,host_algorithms=FSR1_GD3_GB2,derived=HF/B/G/P,source=host",
+    "#K,state=IDLE,id=0,t_ms=0,reason=NONE,source=host",
+    "#FC,state=IDLE,reason=NONE,source=host",
+    "#C,ODR=104,A=8g,G=1000dps,fifo=stream,period_us=9707,warmup_ms=200",
+    "#M,run=0,period_ms=1000,on_ms=150,duty_pct=100"
+  ],
+  "stopped_utc": "2026-11-20T21:54:58.784622+00:00",
+  "stop_reason": "stopped",
+  "preview_frames_skipped": 0
+}

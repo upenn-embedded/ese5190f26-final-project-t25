@@ -9,7 +9,13 @@
  * Sensors 4-7: right foot on ADC4-7 (PC4, PC5, PE2, PE3).
  * Order within each foot: heel, medial forefoot, lateral forefoot, big toe.
  */
+#ifndef FSR_COUNT
 #define FSR_COUNT 8
+#endif
+#if FSR_COUNT != 4 && FSR_COUNT != 8
+#error "FSR_COUNT must be 4 or 8"
+#endif
+#define FSR_FOOT_COUNT (FSR_COUNT / 4)
 #define FSR_PER_FOOT 4
 #define FSR_LEFT 0
 #define FSR_RIGHT 1
@@ -47,11 +53,17 @@ typedef struct {
 } fsr_foot_t;
 
 typedef struct {
+    uint16_t raw[FSR_COUNT];
     fsr_foot_t foot[2];
     uint8_t left_pct; /* left foot's share of both feet, %; 0 when no load */
 } fsr_data_t;
 
+typedef enum { FSR_CAL_IDLE, FSR_CAL_RUNNING, FSR_CAL_READY, FSR_CAL_FAILED } fsr_cal_state_t;
+
 void fsr_init(void);
+void fsr_cal_start(void);
+void fsr_cal_abort(void);
+fsr_cal_state_t fsr_cal_state(void);
 
 /* Feet off the ground. Takes about 1 s. Returns false if a sensor reads above
  * FSR_CAL_MAX_BASELINE (loaded or not connected).
@@ -59,7 +71,8 @@ void fsr_init(void);
 bool fsr_calibrate(void);
 uint16_t fsr_baseline(uint8_t sensor);
 
-/* Call every 10 ms. */
+/* Call every 10 ms. Also advances nonblocking calibration when running.
+ * Raw readings remain available before calibration; gait updates require READY. */
 void fsr_update(uint32_t now_ms, fsr_data_t *data);
 
 #endif

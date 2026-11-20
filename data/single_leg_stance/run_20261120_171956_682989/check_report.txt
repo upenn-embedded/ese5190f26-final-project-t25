@@ -1,0 +1,16 @@
+==== C:\Users\13285\Documents\ESE5190\ese5190f26-final-project-t25\data\single_leg_stance\run_20261120_171956_682989\session.log
+  valid frames 3092  duration 30.0 s  mean rate 103.03 Hz  scale 0.244 mg/LSB, 35.00 mdps/LSB
+  t_ms step: min 0  median 10  max 15 ms  (>30 ms: 0)
+  seq gaps 0   #E 0   #F 0   #R 0   boot lines 1
+    ax: min  -3962  max  -3810  peak    0.97 g  clipped 0
+    ay: min  -1580  max  -1137  peak    0.39 g  clipped 0
+    az: min   -133  max    257  peak    0.06 g  clipped 0
+    gx: min   -232  max    190  peak    8.12 dps  clipped 0
+    gy: min   -215  max    124  peak    7.53 dps  clipped 0
+    gz: min   -231  max    154  peak    8.09 dps  clipped 0
+  gyro mean (LSB): 20.7, -13.8, -13.0
+  #K,state=READY,id=2,t_ms=385484,reason=NONE,source=host
+  #K,BIAS,id=2,q8x=5246,q8y=-3845,q8z=-2960
+  FSR: 3000 frames, seq gaps 0, interval warnings 0, skipped ticks 0, dropped log lines 0, malformed 0
+  IMU unsent frames: 0 between status snapshots; 0 cumulative from boot
+  result: pass

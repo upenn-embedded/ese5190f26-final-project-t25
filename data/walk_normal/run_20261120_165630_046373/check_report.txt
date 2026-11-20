@@ -1,0 +1,15 @@
+==== C:\Users\13285\Documents\ESE5190\ese5190f26-final-project-t25\data\walk_normal\run_20261120_165630_046373\session.log
+  valid frames 96  duration 0.9 s  mean rate 103.26 Hz  scale 0.244 mg/LSB, 35.00 mdps/LSB
+  t_ms step: min 0  median 10  max 11 ms  (>30 ms: 0)
+  seq gaps 0   #E 0   #F 0   #R 0   boot lines 1
+    ax: min   4065  max   4081  peak    1.00 g  clipped 0
+    ay: min   -594  max   -572  peak    0.14 g  clipped 0
+    az: min    582  max    602  peak    0.15 g  clipped 0
+    gx: min     17  max     26  peak    0.91 dps  clipped 0
+    gy: min    -22  max     -6  peak    0.77 dps  clipped 0
+    gz: min    -17  max     -7  peak    0.60 dps  clipped 0
+  gyro mean (LSB): 21.3, -15.8, -11.4
+  #K,state=IDLE,id=0,t_ms=0,reason=NONE,source=host
+  FSR: 92 frames, seq gaps 0, interval warnings 0, skipped ticks 0, dropped log lines 0, malformed 0
+  IMU unsent frames: 0 between status snapshots; 0 cumulative from boot
+  result: pass

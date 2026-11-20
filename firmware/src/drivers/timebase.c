@@ -2,11 +2,17 @@
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include "timebase.h"
+#ifdef ENABLE_MOTOR
+#include "motor_cue.h"
+#endif
 
 static volatile uint32_t tick_ms;
 ISR(TIMER1_COMPA_vect)
 {
     ++tick_ms;
+#ifdef ENABLE_MOTOR
+    motor_cue_tick();
+#endif
 }
 
 uint32_t time_now_ms(void)

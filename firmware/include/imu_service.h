@@ -1,7 +1,7 @@
 #ifndef GAITSENSE_IMU_SERVICE_H
 #define GAITSENSE_IMU_SERVICE_H
 
-#include "twi0.h"
+#include "twi.h"
 
 typedef struct imu_frame {
     uint32_t seq, t_ms, t_read_ms;
