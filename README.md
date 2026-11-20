@@ -317,41 +317,20 @@ Assignments and time estimates are provisional; estimates exclude parts-delivery
 
 ### Last week's progress
 
-#### FSR–IMU integration and data capture
-
-The default [`merged` build](firmware/src/merged_main.c) combines eight FSR ADC channels, IMU acquisition, and motor control on one MCU, with a shared clock and 250000-baud UART. The [PC UI](tools/gs_dashboard.py) handles calibration, gait processing, live plots, and timed recording; Start/Stop controls file recording while serial preview continues.
-
-A [30 s recording](data/walk_normal/run_20261120_171138_871338/session.log) contains 3089 IMU frames and 2998 eight-channel ADC frames with no reported gaps or communication errors ([check](data/walk_normal/run_20261120_171138_871338/check_report.txt)). IMU calibration reached READY. The ADC inputs were floating and FSR calibration was IDLE, so this verifies transport, not valid FSR sensing or combined gait detection. No gait events were produced in this run.
-
-Calibration debugging found repeated FIFO-estimated sample timestamps being mistaken for lost frames. Continuity checks now also use sequence numbers and MCU read timestamps; failures show their reason in the UI. Sixteen host regression checks passed.
-
-New logs are saved to `data/<mode>/run_<timestamp>/`: `raw_serial.log` holds received lines; `session.log` also includes PC-derived results for that Start-to-Stop recording. Mode labels are selected manually:
-
-| Mode | Meaning |
-| --- | --- |
-| `walk_slow`, `walk_normal`, `walk_fast` | Slow, normal, and fast walking |
-| `stairs_up`, `stairs_down` | Walking upstairs and downstairs |
-| `static_pre`, `static_post` | Stationary before and after walking, using the same posture to compare resting signals |
-| `single_leg_stance` | Single-leg standing |
-| `press_test` | Manual FSR presses |
-| `cal` | Calibration recording |
-| `free` | Other activities/tests |
-
-Original evidence remains in `sprint2/evidence/`, with categorized copies in [data/](data/). The `session/` category holds older mixed-phase sessions that overlap the individual segments. See the [data guide](docs/data.md) and [UI instructions](docs/dashboard.md).
-
 #### IMU firmware: from bench logger to on-board gait detection
 
-In Sprint 1 the IMU firmware (v0.4.0) logged raw samples on the bench. The standalone `imu_bringup` firmware (v0.6.1) now reports gait events and cycle durations while worn above the ankle.
+In Sprint 1 the IMU firmware (v0.4.0) logged raw samples on the bench. The standalone firmware reads the IMU while it is worn above the ankle (v0.6.1) and reports gait events and cycle durations in real time.
 
 | Change | Detail |
 | --- | --- |
 | Acquisition ([`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c), [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c)) | The sensor FIFO is read in stream mode instead of polling for data readiness. Ranges were widened from ±4 g and ±500 °/s to ±8 g and ±1000 °/s. The rate is still 104 Hz |
 | Gait detection ([`gait_detect`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c)) | A state machine processes each frame as it arrives, using integer arithmetic on raw `gz` (shank flexion rate) and `ay` (impact axis) |
 | Output | `G` lines report toe-off, mid-swing peak, and heel strike. `P` lines report cycle, stance, and swing durations |
+| Capture tools ([original CLI](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/2d95a6e/tools/gs_capture.py), [checker](tools/check_capture.py)) | The original PC script recorded timed, labeled segments and checked sample rate, sequence continuity, clipping, and calibration quality. It has since been replaced by the UI described below |
 
 Output formats: `G,kind,t_ms,value_raw,detected_ms` and `P,t_ms,cycle_ms,stance_ms,swing_ms`.
 
-Additional sources: [application](firmware/src/imu_bringup.c) · [detector interface](firmware/include/gait_detect.h) · [calibration](firmware/src/imu/calibration.c) · [UART log](firmware/src/drivers/uart_log.c) · [PlatformIO environments](platformio.ini).
+Firmware: [application](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu_bringup.c) · [gait detector](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c) · [detector interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/gait_detect.h) · [IMU service](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c) · [LSM6DSO driver](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c) · [calibration](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/calibration.c) · [UART log](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/uart_log.c) · [PlatformIO environments](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/platformio.ini).
 
 #### IMU mounting and axes
 
@@ -389,7 +368,7 @@ The detector uses three features of each cycle:
 
 The toe-off and heel-strike positions are IMU-derived candidates. They have not yet been compared with video.
 
-For the same foot, a cycle runs from one heel strike to the next: stance is heel strike to toe-off, and swing is toe-off to the next heel strike. No cycle is reported across a heel strike that was not detected, an interval longer than 5 s, or an interval more than 1.5 times the previous one. This excludes pauses and turns.
+A cycle runs from one heel strike to the next and is split at the toe-off between them. No cycle is reported across a heel strike that was not detected, an interval longer than 5 s, or an interval more than 1.5 times the previous one. This excludes pauses and turns.
 
 ![Straight passes and turns at the three rates: shank flexion rate and rotation about the shank axis](sprint2/assets/gait_passes_and_turns.png)
 
@@ -426,7 +405,7 @@ In the hardware test the reported cycles ranged from 1436 to 1573 ms, with a sta
 
 The GHF-10 sensors arrived this week. The left insole's four channels (heel, medial forefoot, lateral forefoot, big toe) were wired on a breadboard to PC0–PC3 with the Sprint 1 divider: FSR from 5 V to the ADC node, 68 kΩ to ground, 100 nF to ground. They were read with the `fsr_bringup` build ([`main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/main.c)).
 
-The `upload_command` in [`platformio.ini`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/platformio.ini) called `avrdude.exe`, which exists only on Windows. It now calls `avrdude` without the extension, which works on both Windows and macOS.
+The original bring-up report noted replacing `avrdude.exe` with `avrdude` for Windows/macOS compatibility. The current [`platformio.ini`](platformio.ini) uses the Windows-specific `avrdude.exe` command; cross-platform upload support needs rechecking.
 
 | Test | Procedure | Result | Log |
 | --- | --- | --- | --- |
@@ -456,7 +435,7 @@ Observations from these recordings:
 
 #### FSR gait module
 
-[`fsr.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr.c) ([interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/fsr.h)) reads eight FSRs, four per insole. Each foot is ordered heel, medial forefoot, lateral forefoot, big toe. Left foot: ADC0–3; right foot: ADC4–7 (pin allocation below). The interface has three functions: `fsr_init()`, `fsr_calibrate()`, and `fsr_update()`, which is called every 10 ms. The standalone test application is [`fsr_main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr_main.c), in the `fsr_gait` environment.
+[`fsr.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr.c) ([interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/fsr.h)) reads eight FSRs, four per insole. Each foot is ordered heel, medial forefoot, lateral forefoot, big toe. Left foot: ADC0–3 (PC0–PC3). Right foot: ADC4–7 (PC4, PC5, PE2, PE3). The interface has three functions: `fsr_init()`, `fsr_calibrate()`, and `fsr_update()`, which is called every 10 ms. The standalone test application is [`fsr_main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr_main.c), in the `fsr_gait` environment.
 
 | Function | Method |
 | --- | --- |
@@ -482,36 +461,70 @@ The simulated data only checks the logic. It says nothing about accuracy on real
 
 #### ADC channels for eight FSRs
 
-The TWI1 option is implemented: IMU SDA/SCL use **PE0/PE1 (grid J5/I5)**, freeing PC4/PC5 for FSRs. ADC0–5 use PC0–PC5 on J203; ADC6/7 use PE2/PE3 at grid holes H5/G5. Motor PWM remains on PD3/Timer2, with no sensor pin conflict. See the [resource map](docs/resource-map.md).
+The ATmega328PB has eight ADC inputs. ADC0–5 (PC0–PC5) are on header J203. ADC6/7 (PE2/PE3) are not on any header; they are only reachable through grid holes H5 and G5 (ATmega328PB Xplained Mini user guide DS50002660B, section 4.3.5). PC4/PC5 were also the IMU's I²C lines. The alternatives considered were:
+
+| Option | FSRs | Hardware change | Firmware change |
+| --- | --- | --- | --- |
+| Keep the IMU on PC4/PC5 | 6 | Wires on grid holes H5/G5 | None |
+| Move the IMU to TWI1 (PE0/PE1, grid holes J5/I5) | 8 | Four wires on grid holes | Port the TWI0 driver to TWI1 |
+| 74HC4051 8:1 multiplexer into one ADC input | 8 | One extra chip, 3 GPIOs for channel select | Select the channel before each read |
+
+**Implemented:** the TWI1 option now assigns IMU SDA/SCL to PE0/PE1, freeing ADC0–7 for FSRs. Motor PWM stays on PD3/Timer2 without a sensor pin conflict ([resource map](docs/resource-map.md)).
 
 PE2 and PE3 also connect to the board's QTouch pads through 100 kΩ resistors (user guide section 4.4.3). On revision 3 boards, PC3 also connects to one of these pads. The pads are isolated copper and do not load the divider, but touching them may add noise.
+
+#### UI and data capture improvements
+
+The [`merged` build](firmware/src/merged_main.c) acquires eight FSR ADC channels and IMU data on a shared timebase, sends raw samples at 250000 baud, and controls the motor. Calibration and gait calculations run on the [PC](tools/host_processing.py). The [UI](tools/gs_dashboard.py) adds serial-port/baud selection, calibration and motor controls, multiple live plots, manually selected activity labels, and duration-based automatic recording stop. Start/Stop controls file saving while connected preview continues ([usage](docs/dashboard.md)).
+
+The default save location follows the repository: `data/<mode>/run_<timestamp>/`. `raw_serial.log` stores received data; `session.log` also stores corrected gyro data, IMU events (`G`) and durations (`P`), and FSR contact states/per-foot durations (`HF`). During stillness, samples continue but normally no new IMU cycles appear; FSR durations stay at zero or retain the last completed cycle. Modes cover slow/normal/fast walking, stairs up/down, stationary before/after walking, single-leg stance, presses, calibration, and free activity. File meanings and validity rules are in the [data guide](docs/data.md).
+
+Original [Sprint 2 evidence](sprint2/evidence/) is retained, with categorized copies in [data/](data/). Full sessions can overlap individual segments and should not be counted as independent trials.
 
 ### Current state of project
 
 #### IMU and gait detection
 
-The shared build is integrated, but FSR and IMU gait estimates remain separate; combining them is the next detector change.
+The IMU path now works end to end on its own: the board samples the worn sensor, detects toe-off and heel strike, and sends cycle, stance, and swing durations over UART. Cycle durations agree with a metronome, and the board's output matches the offline prototype. Event timing has not been checked against video. The shared build now combines FSR/IMU acquisition and motor control with PC processing; TFT integration and fusion of the separate gait estimates remain pending.
 
 **Known issues.**
 
 1. **No video reference.** Toe-off and heel-strike times come from the IMU alone. Detection accuracy (SRS-02) and stance and swing error (SRS-03) cannot be stated until events are labeled from video.
-2. **Toe-off is reported late.** The confirmation delay reported above exceeds the 150 ms limit in SRS-02. Reporting earlier from the IMU alone would cause false events while standing or turning, so this needs the FSR contact signal.
+2. **Toe-off is reported late.** A toe-off is confirmed only when the swing starts, 160–220 ms after the event on average. This exceeds the 150 ms limit in SRS-02. Reporting earlier from the IMU alone would cause false events while standing or turning, so this needs the FSR contact signal.
 3. **Soft landings are missed.** The step that ends each pass, where the foot is set down beside the other, produced no impact spike: 2 of 72 swings at 60 steps/min and 6 of 66 at 80 steps/min had no heel strike. No cycle is reported for these steps. This also needs the FSR.
+4. **Final mounting is unfinished.** The earlier walking tests used the manually fitted strap shown above. The required insoles and straps have not arrived, and the complete wearable assembly is still pending.
 
 #### FSR
 
-F1–F4 verify four-channel bench ADC-to-UART output. FSRs are not yet installed in the insoles; assembly with the strapped IMU and all-eight-channel validation remain incomplete.
+The four channels intended for the left insole passed bench tests F1–F4; HRS-01 remains partially verified because the sensors are not installed in the insole. The gait module for both insoles is written and checked on the PC, but has not run on hardware with all eight sensors.
 
 **Known issues.**
 
-1. **Load mapping is uncalibrated.** The ADC-based shares above are only approximate because the divider is nonlinear in force. The planned known-load versus ADC test (F5) will establish a measured mapping. The datasheet plot gives about 0.4 V at 140 lb, while our readings at hand or single-leg loads already reach 2.4–3.2 V. The reason for this discrepancy remains unverified.
-2. **No walking data.** Contact thresholds were chosen from bench presses and simulation. Heel-strike saturation and the low medial-forefoot reading have not been checked while walking.
+1. **Eight-channel hardware validation remains pending.** The TWI1 allocation above is implemented; all eight connected FSRs still need baseline and loaded-response checks in the shared build.
+2. **Load is linear for now.** `fsr.c` uses load = ADC reading − baseline. The FSR divider is not linear in force (the curve flattens at higher loads), so the load shares are only approximate until the measured force–voltage function replaces this. The datasheet plot gives about 0.4 V at 140 lb, while our readings at hand or single-leg loads already reach 2.4–3.2 V. The plot appears to be off by a factor of 10, or was measured under different conditions; the F5 load sweep will settle this.
+3. **No walking data.** Thresholds (40/20 above baseline, 1/4 and 1/8 of the peak) were chosen from bench presses and simulation. Heel-strike saturation and the low medial-forefoot reading have not been checked while walking.
 
-#### Requirements and remaining hardware status
+#### Requirement verification
 
-HRS-01 has bench evidence with the procedure deviations noted above; SRS-02/03 remain pending for the reasons listed under IMU. SRS-06's five-minute event/duration logging test is still pending: the 30 s raw-stream check does not satisfy it, and its MCU-output wording needs review for the PC-processing architecture.
+| Requirement | Status | Remaining validation |
+| --- | --- | --- |
+| **HRS-01 — FSR channels** | **Partial:** four-channel bench tests passed | Test mounted sensors: loaded/unloaded separation ≥5× unloaded noise SD |
+| **HRS-02 — IMU** | **Partial:** [acquisition and orientation checked](#imu-mounting-and-axes); final mounting pending | Secure the final mount; repeat axis/communication checks and compare pre/post-walk signals |
+| **SRS-02 — Gait events** | **Not passed:** delayed/missed events; no video reference | Video-label ≥30 cycles per speed (slow/normal/fast). Each event type at each speed: precision/recall ≥90%, mean latency ≤150 ms |
+| **SRS-03 — Phase durations** | **Partial:** calculated and logged; accuracy unverified | Against video: mean absolute error ≤100 ms for each duration (cycle/stance/swing); report event failures separately |
+| **SRS-06 — Event logging** | **Unverified:** five-minute test pending; events now computed on PC | Resolve scope below; under the current requirement, verify ≥5 min of timestamped UART event/duration records against source records, with no missing/malformed entries |
 
-TFT/Flash integration and sensor/display/motor coexistence tests are pending. Delivery/test status, wearable power, spare components, and enclosure fit still need an update.
+#### Hardware and blockers
+
+- **TFT, Flash, wearable power:** work not started.
+- **Insoles and straps:** awaiting delivery; final assembly pending. The earlier IMU photo shows the test setup.
+- **Integration:** sensing/display/motor coexistence untested; spares and enclosure status unconfirmed.
+
+#### Changes and follow-up
+
+PC-side processing and pre-calibration raw recording differ from SRS-06 and SRS-01; requirement revisions remain pending. ERM replaced LRA in Sprint 1. Delivery delays and unfinished tests are pending work, not requirement changes; acceptance criteria remain unchanged.
+
+Next: complete assembly and reference testing. No software requirement is fully verified this sprint.
 
 ### Next week's plan
 
