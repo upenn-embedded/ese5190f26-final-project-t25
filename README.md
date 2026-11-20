@@ -482,6 +482,7 @@ The IMU path now works end to end on its own: the board samples the worn sensor,
 2. **Toe-off is reported late.** A toe-off is confirmed only when the swing starts, 160–220 ms after the event on average. This exceeds the 150 ms limit in SRS-02. Reporting earlier from the IMU alone would cause false events while standing or turning, so this needs the FSR contact signal.
 3. **Soft landings are missed.** The step that ends each pass, where the foot is set down beside the other, produced no impact spike: 2 of 72 swings at 60 steps/min and 6 of 66 at 80 steps/min had no heel strike. No cycle is reported for these steps. This also needs the FSR.
 4. **The mounting is not fixed, and the firmware is not integrated.** The strap is fitted by hand. The board was flashed with a standalone MPLAB X build; the PlatformIO build of the same sources compiles but has not been flashed, and neither is merged with the FSR, TFT, or motor code.
+
 #### FSR
 
 The left insole's four channels are verified on the bench (F1–F4, HRS-01 passed). The gait module for both insoles is written and checked on the PC, but has not run on hardware with all eight sensors.
