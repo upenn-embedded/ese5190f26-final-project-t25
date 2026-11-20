@@ -400,6 +400,76 @@ The prototype was ported to C and checked against it in two steps.
 
 In the hardware test the reported cycles ranged from 1436 to 1573 ms, with a stance share of 54–62%. The board was flashed with an MPLAB X (XC8) build of these sources. The same sources also build in the PlatformIO `imu_bringup` environment; that build has not been flashed.
 
+#### FSR front end: bring-up with real sensors
+
+The GHF-10 sensors arrived this week. The left insole's four channels (heel, medial forefoot, lateral forefoot, big toe) were wired on a breadboard to PC0–PC3 with the Sprint 1 divider: FSR from 5 V to the ADC node, 68 kΩ to ground, 100 nF to ground. They were read with the `fsr_bringup` build ([`main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/main.c)).
+
+The `upload_command` in [`platformio.ini`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/platformio.ini) called `avrdude.exe`, which exists only on Windows. It now calls `avrdude` without the extension, which works on both Windows and macOS.
+
+| Test | Procedure | Result | Log |
+| --- | --- | --- | --- |
+| F1: Unloaded reading | Nothing on the sensors | All four channels read 0 in every unloaded sample: 180 samples in two windows, 42 s in total | [press test](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/press_test.log) |
+| F2: Loaded response | Press each sensor by hand; stand on one leg on the loose sensors | Each pressed channel rose to 500–650 and returned to 0 after release. Standing on one leg, the maximum readings were 661 (heel), 218 (medial forefoot), 596 (lateral forefoot), and 648 (big toe) | [press test](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/press_test.log) · [single-leg stance](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/single_leg_stance.log) |
+| F3: Channel independence | Press one sensor at a time | The other three channels stayed at 0 throughout, including the channel read immediately after the pressed one | [press test](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/press_test.log) |
+| F4: Signal separation (HRS-01) | One steady hand press per sensor, about 16 s each, plus unloaded windows | Passed on all four channels; see the table below | [press test](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/press_test.log) |
+
+![One hand press per sensor; shaded areas are the unloaded windows used for the baseline](sprint2/assets/fsr_press_test.png)
+
+| Sensor | Loaded mean | Loaded SD | Unloaded mean / SD | Separation |
+| --- | --- | --- | --- | --- |
+| Heel (ADC0) | 536 | 66 | 0 / 0 | 536 |
+| Medial forefoot (ADC1) | 495 | 48 | 0 / 0 | 495 |
+| Lateral forefoot (ADC2) | 591 | 67 | 0 / 0 | 591 |
+| Big toe (ADC3) | 520 | 26 | 0 / 0 | 520 |
+
+Separation is (loaded mean − unloaded mean) divided by the unloaded SD. The unloaded readings were always 0, so a noise floor of 1 LSB was used in place of the measured SD. HRS-01 requires at least 5.
+
+The recording differed from the planned procedure: each sensor was pressed once rather than three times, and the unloaded data came from two windows totalling 42 s rather than one continuous 60 s window. The bring-up build samples every 233 ms rather than 200 ms, because each line takes about 33 ms to print at 9600 baud before the 200 ms delay starts.
+
+Observations from these recordings:
+
+- **Release tail.** After a sensor is unloaded, its reading takes about 0.5–1 s to return to 0, for example 634 → 203 → 118 → 38 → 20 → 7 → 0 at 233 ms intervals. The 100 nF filter cannot explain this (68 kΩ × 100 nF ≈ 7 ms), so it comes from the sensor's own recovery.
+- **Medial forefoot reads low when standing.** Pressed by hand, it reaches the same range as the other three sensors, so the low reading while standing is due to where it sits under the foot or how the weight was distributed, not to the sensor.
+- **Headroom.** Standing on one leg stayed below 670. A hard finger press reached about 960 of 1023, so heel strike while walking may approach saturation.
+
+#### FSR gait module
+
+[`fsr.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr.c) ([interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/fsr.h)) reads eight FSRs, four per insole. Each foot is ordered heel, medial forefoot, lateral forefoot, big toe. Left foot: ADC0–3 (PC0–PC3). Right foot: ADC4–7 (PC4, PC5, PE2, PE3). The interface has three functions: `fsr_init()`, `fsr_calibrate()`, and `fsr_update()`, which is called every 10 ms. The standalone test application is [`fsr_main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr_main.c), in the `fsr_gait` environment.
+
+| Function | Method |
+| --- | --- |
+| Calibration | 100 samples over 1 s with both feet off the ground. The mean of each channel is its baseline. Calibration fails if any baseline is above 100 (loaded or unconnected) |
+| Load | **Linear for now:** load = ADC reading − baseline, in ADC counts. All shares and thresholds use this value. It will be replaced by the measured force–voltage function |
+| Load shares | Left foot's share of both feet, and each sensor's share of its own foot |
+| Contact | Initial contact: any sensor of the foot at least 40 above baseline. Lift-off: every sensor below 20 above baseline, or the foot's total load below 1/4 of this step's peak. A change must hold for 3 consecutive samples, and the event is stamped at the first of them |
+| Release tail | After a lift-off, a new contact must rise above the lowest swing load by 1/8 of the previous step's peak |
+| Gait cycle | Cycle, stance, and swing durations per foot, from one initial contact to the next. Cycles longer than 3 s are ignored |
+
+Each channel is converted twice and the first result discarded, so that the 68 kΩ source settles after the ADC multiplexer switches channels. F3 showed no crosstalk without this step, so it is a precaution.
+
+Verification so far:
+
+| Check | Result |
+| --- | --- |
+| AVR build | Compiles for the ATmega328PB with `-Wextra -Werror`; about 4.1 KB of flash |
+| Bench log replay | The press-test log, resampled to 10 ms and run through `fsr_update()` on a PC, gives four contacts and four lift-offs, one per press. The release tails produce no extra contacts |
+| Simulated walking | Synthetic data for both feet with release tails and noise, at cycles of 0.9, 1.1, and 1.4 s (24 contacts and 24 lift-offs each): no missed or extra events, with every event within 50 ms of its true time |
+| Hardware | Flashed. Calibration fails because ADC4–7 are not connected yet and their inputs float |
+
+The simulated data only checks the logic. It says nothing about accuracy on real walking.
+
+#### ADC channels for eight FSRs
+
+The ATmega328PB has eight ADC inputs. ADC0–5 (PC0–PC5) are on header J203. ADC6/7 (PE2/PE3) are not on any header; they are only reachable through grid holes H5 and G5 (ATmega328PB Xplained Mini user guide DS50002660B, section 4.3.5). PC4/PC5 are also the IMU's I²C lines.
+
+| Option | FSRs | Hardware change | Firmware change |
+| --- | --- | --- | --- |
+| Keep the IMU on PC4/PC5 | 6 | Wires on grid holes H5/G5 | None |
+| Move the IMU to TWI1 (PE0/PE1, grid holes J5/I5) | 8 | Four wires on grid holes | Port the TWI0 driver to TWI1 |
+| 74HC4051 8:1 multiplexer into one ADC input | 8 | One extra chip, 3 GPIOs for channel select | Select the channel before each read |
+
+PE2 and PE3 also connect to the board's QTouch pads through 100 kΩ resistors (user guide section 4.4.3). On revision 3 boards, PC3 also connects to one of these pads. The pads are isolated copper and do not load the divider, but touching them may add noise.
+
 ### Current state of project
 
 #### IMU and gait detection
@@ -412,6 +482,16 @@ The IMU path now works end to end on its own: the board samples the worn sensor,
 2. **Toe-off is reported late.** A toe-off is confirmed only when the swing starts, 160–220 ms after the event on average. This exceeds the 150 ms limit in SRS-02. Reporting earlier from the IMU alone would cause false events while standing or turning, so this needs the FSR contact signal.
 3. **Soft landings are missed.** The step that ends each pass, where the foot is set down beside the other, produced no impact spike: 2 of 72 swings at 60 steps/min and 6 of 66 at 80 steps/min had no heel strike. No cycle is reported for these steps. This also needs the FSR.
 4. **The mounting is not fixed, and the firmware is not integrated.** The strap is fitted by hand. The board was flashed with a standalone MPLAB X build; the PlatformIO build of the same sources compiles but has not been flashed, and neither is merged with the FSR, TFT, or motor code.
+#### FSR
+
+The left insole's four channels are verified on the bench (F1–F4, HRS-01 passed). The gait module for both insoles is written and checked on the PC, but has not run on hardware with all eight sensors.
+
+**Known issues.**
+
+1. **ADC channel plan not decided.** Eight FSRs and the IMU do not fit on the free pins without one of the options above.
+2. **Load is linear for now.** `fsr.c` uses load = ADC reading − baseline. The FSR divider is not linear in force (the curve flattens at higher loads), so the load shares are only approximate until the measured force–voltage function replaces this. The datasheet plot gives about 0.4 V at 140 lb, while our readings at hand or single-leg loads already reach 2.4–3.2 V. The plot appears to be off by a factor of 10, or was measured under different conditions; the F5 load sweep will settle this.
+3. **No walking data.** Thresholds (40/20 above baseline, 1/4 and 1/8 of the peak) were chosen from bench presses and simulation. Heel-strike saturation and the low medial-forefoot reading have not been checked while walking.
+
 
 ### Next week's plan
 
@@ -422,6 +502,10 @@ Assignments and time estimates are provisional.
 | Record a video-referenced walking trial | 3–4 h | Changyuan Lin | At least 30 cycles at each of three speeds with synchronized video; report precision, recall, latency (SRS-02) and duration error (SRS-03) |
 | Merge the IMU firmware into the shared build | 4–6 h | Changyuan Lin | One PlatformIO build with IMU and FSR on the shared 1 ms timebase and 250000 baud log, flashed and checked against the prototype |
 | Add the FSR contact signal to the detector | 4–6 h | Changyuan Lin, Jian Dang | Use contact to report toe-off within 150 ms and to detect soft landings |
+| Measure the FSR force–voltage function (F5) | 3–4 h | Jian Dang | Load each sensor on a scale through a 10 mm pad in steps of about 10 lb, fit the curve, and replace the linear load in `fsr.c` |
+| Wire the right insole and decide the ADC plan | 3–4 h | Jian Dang | Choose the 6-FSR, TWI1, or multiplexer option with the team, connect the remaining sensors, and pass `fsr_calibrate()` on all channels |
+| Record FSR walking data | 3–4 h | Jian Dang | Run the `fsr_gait` build while walking at three speeds; check saturation at heel strike and tune the contact thresholds |
+
 
 ## MVP Demo
 
