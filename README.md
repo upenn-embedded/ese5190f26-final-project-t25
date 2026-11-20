@@ -316,9 +316,112 @@ Assignments and time estimates are provisional; estimates exclude parts-delivery
 
 ### Last week's progress
 
+#### IMU firmware: from bench logger to on-board gait detection
+
+In Sprint 1 the IMU firmware (v0.4.0) logged raw samples on the bench. It now reads the IMU while it is worn above the ankle (v0.6.1) and reports gait events and cycle durations in real time.
+
+| Change | Detail |
+| --- | --- |
+| Acquisition ([`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c), [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c)) | The sensor FIFO is read in stream mode instead of polling for data readiness. Ranges were widened from ±4 g and ±500 °/s to ±8 g and ±1000 °/s. The rate is still 104 Hz |
+| Gait detection ([`gait_detect`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c)) | A state machine processes each frame as it arrives, using integer arithmetic on raw `gz` (shank flexion rate) and `ay` (impact axis) |
+| Output | `G` lines report toe-off, mid-swing peak, and heel strike. `P` lines report cycle, stance, and swing durations |
+| Capture tools | A PC script records timed, labeled segments and checks sample rate, sequence continuity, clipping, and calibration quality |
+
+Output formats: `G,kind,t_ms,value_raw,detected_ms` and `P,t_ms,cycle_ms,stance_ms,swing_ms`.
+
+Firmware: [application](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu_bringup.c) · [gait detector](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c) · [detector interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/gait_detect.h) · [IMU service](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c) · [LSM6DSO driver](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c) · [calibration](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/calibration.c) · [UART log](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/uart_log.c) · [PlatformIO environments](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/platformio.ini).
+
+#### IMU mounting and axes
+
+The LSM6DSO breakout lies flat on an elastic strap worn just above the left ankle, on the outer side of the leg, with its Qwiic connector pointing up.
+
+![IMU on an elastic strap above the left ankle (left) and the breakout with its printed axis marking (right)](sprint2/assets/imu_mounting_and_axes.jpg)
+
+| Sensor axis | Direction when worn | Role in gait detection | How it was checked |
+| --- | --- | --- | --- |
+| +x | Up, along the shank | Not used | Reads +0.93 g to +0.99 g while seated with the foot on the floor |
+| +y | Forward, toward the toes | `ay` shows a positive spike at heel strike | Follows from the printed axis marking and the mounting above |
+| +z | Outward, away from the leg | `gz` is the shank flexion rate, negative while the leg swings forward | Flexing the leg by hand and the walking data both show rotation mainly on this axis, with the expected sign |
+
+The strap is fitted by hand for each session. While seated, the x axis was 10° to 23° from vertical, and the direction of gravity in the sensor frame differed by up to 28° between sessions. This includes differences in sitting posture as well as in how the strap was fitted. Detection worked in every recorded session without adjusting for it.
+
+#### Walking data
+
+One team member walked with the IMU mounted this way at metronome rates of 60, 80, and 100 steps/min, ten straight passes per rate with U-turns between them. The three walking segments lasted 187 s, 139 s, and 131 s.
+
+- The sample rate was 103.02 Hz in every walking segment, with no missing frames and no communication errors.
+- No axis clipped. The largest readings were 4.44 g and 549 °/s.
+- Calibration was done seated with the foot on the floor. The bias matched the stationary segments before and after walking to within 0.05 °/s.
+
+Logs: [60 steps/min](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/walk_slow.log) · [80 steps/min](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/walk_normal.log) · [100 steps/min](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/walk_fast.log) · [calibration](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/cal.log) · [stationary before](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/static_pre.log) · [stationary after](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/static_post.log) · [full session](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_220509/session.log).
+
+![One gait cycle at 80 steps/min, with the features used for detection](sprint2/assets/gait_cycle_annotated.png)
+
+The detector uses three features of each cycle:
+
+| Event | Rule | Reported |
+| --- | --- | --- |
+| Mid-swing peak | `gz` falls below −100 °/s; the peak is its minimum | When `gz` has recovered to half the minimum |
+| Heel strike | First `ay` spike above 0.5 g after the mid-swing peak | One sample (about 10 ms) after the top of the spike |
+| Toe-off | Last `gz` maximum before the swing | When the swing starts, on average 160–220 ms after the event |
+
+The toe-off and heel-strike positions are IMU-derived candidates. They have not yet been compared with video.
+
+A cycle runs from one heel strike to the next and is split at the toe-off between them. No cycle is reported across a heel strike that was not detected, an interval longer than 5 s, or an interval more than 1.5 times the previous one. This excludes pauses and turns.
+
+![Straight passes and turns at the three rates: shank flexion rate and rotation about the shank axis](sprint2/assets/gait_passes_and_turns.png)
+
+Each 32 s window shows straight passes separated by U-turns. During a turn the swing pattern on `gz` pauses and `gx` shows a burst of rotation about the shank axis. The detector does not use `gx`; turns are excluded by the interval rule above.
+
+#### Detection results
+
+The detector was first written as an offline prototype and run on the recorded logs.
+
+| Metronome (steps/min) | Target cycle (ms) | Measured cycle, mean (ms) | Cycles | Stance share |
+| --- | --- | --- | --- | --- |
+| 60 | 2000 | 1990 | 60 | 63% |
+| 80 | 1500 | 1516 | 50 | 59% |
+| 100 | 1200 | 1212 | 50 | 57% |
+
+The mean cycle is within 16 ms of the metronome at all three rates. The metronome checks cycle duration only; it does not check the timing of individual events.
+
+![Mean and standard deviation of all steady strides at the three rates](sprint2/assets/gait_speed_overlay.png)
+
+Strides repeat closely within each rate. Both peaks grow with cadence, and even at 60 steps/min the mean peaks (−199 dps, 1.4 g) are well clear of the detection thresholds (−100 dps, 0.5 g), so one set of thresholds serves all three rates.
+
+#### Firmware verification
+
+The prototype was ported to C and checked against it in two steps.
+
+| Step | Procedure | Result | Log |
+| --- | --- | --- | --- |
+| Simulator | Run the C module in the MPLAB ATmega328PB simulator on four windows of recorded frames | All 259 records (205 events and 54 cycles) matched the prototype | Not saved |
+| Hardware | Flash v0.6.1, calibrate, record 30 s stationary and two walking passes, then replay the prototype on the logged `S` lines | 13068 frames with none missing. No output while stationary. All 43 events and 10 cycles matched the prototype | [session](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/run_20261119_234707/session.log) |
+
+In the hardware test the reported cycles ranged from 1436 to 1573 ms, with a stance share of 54–62%. The board was flashed with an MPLAB X (XC8) build of these sources. The same sources also build in the PlatformIO `imu_bringup` environment; that build has not been flashed.
+
 ### Current state of project
 
+#### IMU and gait detection
+
+The IMU path now works end to end on its own: the board samples the worn sensor, detects toe-off and heel strike, and sends cycle, stance, and swing durations over UART. Cycle durations agree with a metronome, and the board's output matches the offline prototype. Event timing has not been checked against video, and the IMU build is still separate from the FSR, TFT, and motor builds.
+
+**Known issues.**
+
+1. **No video reference.** Toe-off and heel-strike times come from the IMU alone. Detection accuracy (SRS-02) and stance and swing error (SRS-03) cannot be stated until events are labeled from video.
+2. **Toe-off is reported late.** A toe-off is confirmed only when the swing starts, 160–220 ms after the event on average. This exceeds the 150 ms limit in SRS-02. Reporting earlier from the IMU alone would cause false events while standing or turning, so this needs the FSR contact signal.
+3. **Soft landings are missed.** The step that ends each pass, where the foot is set down beside the other, produced no impact spike: 2 of 72 swings at 60 steps/min and 6 of 66 at 80 steps/min had no heel strike. No cycle is reported for these steps. This also needs the FSR.
+4. **The mounting is not fixed, and the firmware is not integrated.** The strap is fitted by hand. The board was flashed with a standalone MPLAB X build; the PlatformIO build of the same sources compiles but has not been flashed, and neither is merged with the FSR, TFT, or motor code.
+
 ### Next week's plan
+
+Assignments and time estimates are provisional.
+
+| Task | Estimate | Owner | Goal |
+| --- | --- | --- | --- |
+| Record a video-referenced walking trial | 3–4 h | Changyuan Lin | At least 30 cycles at each of three speeds with synchronized video; report precision, recall, latency (SRS-02) and duration error (SRS-03) |
+| Merge the IMU firmware into the shared build | 4–6 h | Changyuan Lin | One PlatformIO build with IMU and FSR on the shared 1 ms timebase and 250000 baud log, flashed and checked against the prototype |
+| Add the FSR contact signal to the detector | 4–6 h | Changyuan Lin, Jian Dang | Use contact to report toe-off within 150 ms and to detect soft landings |
 
 ## MVP Demo
 

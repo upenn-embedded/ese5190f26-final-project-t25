@@ -1,17 +1,19 @@
 #ifndef GAITSENSE_GYRO_BIAS_H
 #define GAITSENSE_GYRO_BIAS_H
 
-/* Use state == GB_READY before consuming bias/corrected data. */
 #include <stdint.h>
 
 #define GB_SETTLE_MS       UINT32_C(3000)
 #define GB_COLLECT_MS      UINT32_C(5000)
-#define GB_MAX_GAP_MS      20U
-#define GB_GYRO_ABS_RAW    171
+#define GB_MAX_GAP_MS      30U
+#define GB_GYRO_ABS_RAW    86 /* 3 dps at 35 mdps/LSB (1000 dps range) */
 
-typedef enum { GB_IDLE, GB_SETTLE, GB_COLLECT, GB_READY, GB_FAILED } gb_state_t;
+typedef enum { 
+    GB_IDLE, GB_SETTLE, GB_COLLECT, GB_READY, GB_FAILED
+} gb_state_t;
+
 typedef enum {
-    GB_NONE, GB_GYRO_MOTION, GB_GAP, GB_ABORT
+    GB_NONE, GB_GYRO_MOTION, GB_GAP, GB_IO, GB_ABORT
 } gb_reason_t;
 
 typedef struct {
@@ -36,18 +38,22 @@ static inline void gb_fail(gyro_bias_t *g, gb_reason_t reason)
     g->reason = reason;
 }
 
+static inline int32_t gb_elapsed(uint32_t a, uint32_t b)
+{
+    return (int32_t)(a - b);
+}
+
 static inline void gb_push(gyro_bias_t *g, uint32_t now, const int16_t gyro[3])
 {
     uint8_t i;
-    if (g->state == GB_SETTLE && (uint32_t)(now - g->started_ms) >= GB_SETTLE_MS)
+    if (g->state == GB_SETTLE && gb_elapsed(now, g->started_ms) >= (int32_t)GB_SETTLE_MS)
         g->state = GB_COLLECT;
     if (g->state != GB_COLLECT) return;
-    if (g->n != 0U && (uint32_t)(now - g->last_ms) > GB_MAX_GAP_MS) {
+    if (g->n != 0U && gb_elapsed(now, g->last_ms) > (int32_t)GB_MAX_GAP_MS) {
         gb_fail(g, GB_GAP);
         return;
     }
     for (i = 0; i < 3U; ++i) {
-        /* Compare before abs, safe even for gyro=-32768. */
         if (gyro[i] < -GB_GYRO_ABS_RAW || gyro[i] > GB_GYRO_ABS_RAW) {
             gb_fail(g, GB_GYRO_MOTION);
             return;
@@ -58,7 +64,8 @@ static inline void gb_push(gyro_bias_t *g, uint32_t now, const int16_t gyro[3])
         g->sum[i] += (int32_t)gyro[i];
     ++g->n;
     g->last_ms = now;
-    if ((uint32_t)(now - g->first_ms) < GB_COLLECT_MS) return;
+    if (gb_elapsed(now, g->first_ms) < (int32_t)GB_COLLECT_MS) return;
+    
     for (i = 0; i < 3U; ++i)
         g->bias_q8[i] = g->sum[i] * INT32_C(256) / g->n;
     g->state = GB_READY;
@@ -67,7 +74,7 @@ static inline void gb_push(gyro_bias_t *g, uint32_t now, const int16_t gyro[3])
 static inline int32_t gb_correct_mdps(const gyro_bias_t *g, uint8_t axis, int16_t raw)
 {
     int32_t delta_q8 = (int32_t)raw * INT32_C(256) - g->bias_q8[axis];
-    return delta_q8 * INT32_C(35) / INT32_C(512);
+    return delta_q8 * INT32_C(35) / INT32_C(256); /* 35 mdps/LSB at 1000 dps */
 }
 
 #endif

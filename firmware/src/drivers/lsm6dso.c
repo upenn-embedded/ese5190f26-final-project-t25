@@ -39,6 +39,7 @@ imu_error_t imu_configure(void)
         if (error != IO_OK) return error;
         if (time_has_elapsed(reset_start, LSM6DSO_RESET_LIMIT_MS)) return IO_RESET_TIMEOUT;
     } while (v & LSM6DSO_CTRL3_C_SW_RESET);
+
     error = lsm6dso_read_register(LSM6DSO_CTRL9_XL, &v);
     if (error != IO_OK) return error;
     v |= LSM6DSO_CTRL9_XL_I3C_DISABLE;
@@ -48,15 +49,32 @@ imu_error_t imu_configure(void)
     if (error != IO_OK) return error;
     error = lsm6dso_write_verified(LSM6DSO_CTRL1_XL, LSM6DSO_CTRL1_XL_VALUE);
     if (error != IO_OK) return error;
-    return lsm6dso_write_verified(LSM6DSO_CTRL2_G, LSM6DSO_CTRL2_G_VALUE);
+    error = lsm6dso_write_verified(LSM6DSO_CTRL2_G, LSM6DSO_CTRL2_G_VALUE);
+    if (error != IO_OK) return error;
+
+    error = lsm6dso_write_verified(LSM6DSO_FIFO_CTRL3, LSM6DSO_FIFO_CTRL3_VALUE);
+    if (error != IO_OK) return error;
+    return imu_fifo_reset();
 }
 
-imu_error_t imu_read_status(uint8_t *status)
+imu_error_t imu_fifo_reset(void)
 {
-    return lsm6dso_read_register(LSM6DSO_STATUS_REG, status);
+    imu_error_t error = lsm6dso_write_verified(LSM6DSO_FIFO_CTRL4, LSM6DSO_FIFO_MODE_BYPASS);
+    if (error != IO_OK) return error;
+    return lsm6dso_write_verified(LSM6DSO_FIFO_CTRL4, LSM6DSO_FIFO_MODE_STREAM);
 }
 
-imu_error_t imu_read_raw_axes(uint8_t raw[12])
+imu_error_t imu_read_fifo_status(uint16_t *words, bool *overrun)
 {
-    return twi0_transfer_registers(LSM6DSO_OUTX_L_G, raw, 12U, false);
+    uint8_t s[2];
+    imu_error_t error = twi0_transfer_registers(LSM6DSO_FIFO_STATUS1, s, 2U, false);
+    if (error != IO_OK) return error;
+    *words = (uint16_t)s[0] | ((uint16_t)(s[1] & LSM6DSO_FIFO_STATUS2_DIFF_HI) << 8);
+    *overrun = (s[1] & (LSM6DSO_FIFO_STATUS2_OVR_LATCH | LSM6DSO_FIFO_STATUS2_OVR_IA)) != 0;
+    return IO_OK;
+}
+
+imu_error_t imu_read_fifo_word(uint8_t word[LSM6DSO_FIFO_WORD_BYTES])
+{
+    return twi0_transfer_registers(LSM6DSO_FIFO_DATA_OUT_TAG, word, LSM6DSO_FIFO_WORD_BYTES, false);
 }

@@ -6,7 +6,7 @@ Bare-metal C for the ATmega328PB Xplained Mini at 16 MHz. Open the repository ro
 | --- | --- | --- |
 | `fsr_bringup` (default) | [main.c](src/main.c) | Read four FSR channels and print over UART |
 | `motor_test` | [motor_test.c](src/motor_test.c) | Test vibration timing and PWM duty through serial commands; starts OFF |
-| `imu_bringup` | [imu_bringup.c](src/imu_bringup.c) | Read LSM6DSO six-axis data at 104 Hz, run stationary gyro-bias calibration (serial command `c`), and log over UART |
+| `imu_bringup` | [imu_bringup.c](src/imu_bringup.c) | Read LSM6DSO six-axis data at 104 Hz through the sensor FIFO, run stationary gyro-bias calibration (serial command `c`), detect gait events and cycle durations, and log over UART |
 
 Select an environment in PlatformIO to build and upload. For the motor test:
 
