@@ -9,7 +9,7 @@
       <itemPath>../imu_service.h</itemPath>
       <itemPath>../timebase.h</itemPath>
       <itemPath>../uart_log.h</itemPath>
-      <itemPath>../twi0.h</itemPath>
+      <itemPath>../twi.h</itemPath>
       <itemPath>../lsm6dso.h</itemPath>
       <itemPath>../board.h</itemPath>
       <itemPath>../gait_detect.h</itemPath>
@@ -31,7 +31,7 @@
       <itemPath>../imu_service.c</itemPath>
       <itemPath>../timebase.c</itemPath>
       <itemPath>../uart_log.c</itemPath>
-      <itemPath>../twi0.c</itemPath>
+      <itemPath>../twi.c</itemPath>
       <itemPath>../lsm6dso.c</itemPath>
       <itemPath>../board.c</itemPath>
       <itemPath>../gait_detect.c</itemPath>

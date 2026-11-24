@@ -5,12 +5,12 @@
 
 static imu_error_t lsm6dso_read_register(uint8_t reg, uint8_t *value)
 {
-    return twi0_transfer_registers(reg, value, 1U, false);
+    return twi_transfer_registers(reg, value, 1U, false);
 }
 
 static imu_error_t lsm6dso_write_register(uint8_t reg, uint8_t value)
 {
-    return twi0_transfer_registers(reg, &value, 1U, true);
+    return twi_transfer_registers(reg, &value, 1U, true);
 }
 
 static imu_error_t lsm6dso_write_verified(uint8_t reg, uint8_t value)
@@ -27,7 +27,7 @@ imu_error_t imu_configure(void)
     uint8_t v;
     uint32_t reset_start;
     imu_error_t error;
-    twi0_recover_bus_if_needed(); /* Only at initialization/retry, not every sample. */
+    twi_recover_bus_if_needed(); /* Only at initialization/retry, not every sample. */
     error = lsm6dso_read_register(LSM6DSO_WHO_AM_I, &v);
     if (error != IO_OK) return error;
     if (v != LSM6DSO_WHO_AM_I_VALUE) return IO_BAD_ID;
@@ -67,7 +67,7 @@ imu_error_t imu_fifo_reset(void)
 imu_error_t imu_read_fifo_status(uint16_t *words, bool *overrun)
 {
     uint8_t s[2];
-    imu_error_t error = twi0_transfer_registers(LSM6DSO_FIFO_STATUS1, s, 2U, false);
+    imu_error_t error = twi_transfer_registers(LSM6DSO_FIFO_STATUS1, s, 2U, false);
     if (error != IO_OK) return error;
     *words = (uint16_t)s[0] | ((uint16_t)(s[1] & LSM6DSO_FIFO_STATUS2_DIFF_HI) << 8);
     *overrun = (s[1] & (LSM6DSO_FIFO_STATUS2_OVR_LATCH | LSM6DSO_FIFO_STATUS2_OVR_IA)) != 0;
@@ -76,5 +76,5 @@ imu_error_t imu_read_fifo_status(uint16_t *words, bool *overrun)
 
 imu_error_t imu_read_fifo_word(uint8_t word[LSM6DSO_FIFO_WORD_BYTES])
 {
-    return twi0_transfer_registers(LSM6DSO_FIFO_DATA_OUT_TAG, word, LSM6DSO_FIFO_WORD_BYTES, false);
+    return twi_transfer_registers(LSM6DSO_FIFO_DATA_OUT_TAG, word, LSM6DSO_FIFO_WORD_BYTES, false);
 }

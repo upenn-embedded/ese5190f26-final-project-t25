@@ -12,7 +12,7 @@
 /*
  一帧数据的旅程
 1.  LSM6DSO 每 ~9.7 ms 产生一组陀螺+加速度，放进自己的 FIFO。
-2.  main 循环调用 imu_service()，它通过 twi0 读 FIFO 状态和数据字。
+2.  main 循环调用 imu_service()，它通过 twi（TWI1，PE0/PE1）读 FIFO 状态和数据字。
 3.  凑齐一对（陀螺 + 加速度）就填好一个 imu_frame_t 返回 true。
 4.  calibration_process_frame() 把原始陀螺值喂给零偏算法；校准完成后算出 mdps。
 5.  log_raw_sample() 和 calibration_log_frame() 把结果写进串口环形缓冲，中断在后台一个字节一个字节发出去。

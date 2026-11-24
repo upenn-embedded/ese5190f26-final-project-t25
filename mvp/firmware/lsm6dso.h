@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "twi0.h"
+#include "twi.h"
 
 #define LSM6DSO_FIFO_CTRL3              0x09
 #define LSM6DSO_FIFO_CTRL4              0x0A
