@@ -5,22 +5,24 @@
 #include "uart_log.h"
 #include "gait_detect.h"
 #include "calibration.h"
+#include "fsr_service.h"
 
 /*
  画面由两种元素组成，位置都写在下面的表里：
    文字槽  固定位置、固定长度的一行字，内容由 slot_text() 现算
    色条    一条矩形，分左右两段颜色，用来画分隔线、相位色带、比例条和进度条
+ 一共四页：Live、Stats、Sensor（IMU）、FSR（压力）。
 
  刷新的办法是“对比着画”：屏幕上每个文字槽现在显示的字符记在 shadow[] 里，
  ui_service() 轮流检查每个元素，发现和应该显示的内容不一样，就只画那一个字符
  （或那一段色条）然后返回，剩下的留给下一轮主循环。没有变化的东西一个像素都不发。
  */
 
-enum { PAGE_LIVE, PAGE_STATS, PAGE_SENSOR, PAGE_COUNT };
+enum { PAGE_LIVE, PAGE_STATS, PAGE_SENSOR, PAGE_FSR, PAGE_COUNT };
 enum { IMU_WAITING, IMU_RUNNING, IMU_FAILED };
 
 #define MAX_BARS        4U
-#define MAX_SLOTS       14U
+#define MAX_SLOTS       20U
 #define SLOT_MAX_LENGTH 22U
 #define SHADOW_SIZE     128U // 一页所有文字槽的长度之和不能超过它
 #define CLEAR_ROWS      4U   // 翻页清屏一次清 4 行 = 640 像素
@@ -57,6 +59,16 @@ static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
         {4, 96, 1, 2}, {28, 92, 2, 5}, {94, 96, 1, 3},  // 8..10   gz 数值 dps
         {4, 114, 1, 2}, {28, 110, 2, 5}, {94, 114, 1, 1}, // 11..13 ay 数值 g
     },
+    { // FSR：左列左脚，右列右脚；四行从上到下是脚趾、前掌内侧、前掌外侧、脚跟（脚尖朝上）
+        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {4, 16, 1, 22},                                 // 3  零点状态和提示
+        {46, 27, 1, 6}, {108, 27, 1, 6},                // 4  左脚着地/离地  5  右脚
+        {4, 42, 1, 4}, {40, 38, 2, 4}, {104, 38, 2, 4}, // 6..8   Toe   左 右
+        {4, 60, 1, 4}, {40, 56, 2, 4}, {104, 56, 2, 4}, // 9..11  Med
+        {4, 78, 1, 4}, {40, 74, 2, 4}, {104, 74, 2, 4}, // 12..14 Lat
+        {4, 96, 1, 4}, {40, 92, 2, 4}, {104, 92, 2, 4}, // 15..17 Heel
+        {4, 116, 1, 11}, {88, 116, 1, 11},              // 18 左脚周期和支撑期占比  19 右脚
+    },
 };
 
 // width 为 0 表示这一条没用到。每条的面积都不超过 LCD_CHUNK_PIXELS。
@@ -64,6 +76,7 @@ static const bar_t bars[PAGE_COUNT][MAX_BARS] PROGMEM = {
     { {0, 12, 160, 1}, {0, 45, 160, 3}, {0, 96, 160, 1}, {4, 114, 152, 4} }, // 线、相位色带、线、支撑/摆动比例
     { {0, 12, 160, 1} },
     { {0, 12, 160, 1}, {4, 47, 152, 4}, {0, 72, 160, 1} },                   // 线、校准进度、线
+    { {0, 12, 160, 1}, {0, 110, 160, 1} },                                   // 线、线
 };
 
 // ---- 界面状态 ----
@@ -82,6 +95,7 @@ static uint32_t sum_cycle_ms, sum_stance_ms;
 // ---- 检测器的计数上次看到的值，用来算增量 ----
 static uint16_t seen_heel_strikes, seen_cycles, seen_missed;
 static bool seen_swing;
+static uint8_t seen_fsr;          // 压力那边上次看到的状态：两只脚是否着地 + 零点状态
 
 // ---- IMU 状态和实时值 ----
 static uint8_t imu_state = IMU_WAITING;
@@ -304,12 +318,79 @@ static uint16_t sensor_text(uint8_t index)
     return LCD_WHITE;
 }
 
+// 右对齐的数字，占 width 格：数字位数变化时别的位不用重画
+static void put_uint_right(uint16_t n, uint8_t width)
+{
+    uint8_t digits = 1;
+    uint16_t rest = n;
+    while (rest >= 10U) { rest /= 10U; ++digits; }
+    while (digits < width) { put_char(' '); ++digits; }
+    put_uint(n);
+}
+
+// 压力页。记好零点之前显示 ADC 原始读数（灰色），之后显示减掉零点的读数（白色）
+static uint16_t fsr_text(uint8_t index)
+{
+    const fsr_data_t *fsr = fsr_service_data();
+    fsr_cal_state_t state = fsr_cal_state();
+    bool ready = state == FSR_CAL_READY;
+    const fsr_foot_t *f;
+    uint8_t foot, sensor, column;
+
+    if (index == 3U) {
+        PUT_TEXT("FSR  ");
+        if (state == FSR_CAL_RUNNING) { PUT_TEXT("Zeroing..."); return LCD_AMBER; }
+        if (ready) { PUT_TEXT("Ready"); return LCD_GREEN; }
+        if (state == FSR_CAL_FAILED) { PUT_TEXT("Failed, press B"); return LCD_RED; }
+        PUT_TEXT("Feet up, press B");
+        return LCD_GREY;
+    }
+    if (index < 6U) { // 4、5：这只脚现在踩着地没有
+        foot = (uint8_t)(index - 4U);
+        if (foot >= FSR_FOOT_COUNT) return LCD_GREY;
+        put_char(foot == FSR_LEFT ? 'L' : 'R');
+        if (!ready) { PUT_TEXT(" --"); return LCD_GREY; }
+        if (fsr->foot[foot].contact) { PUT_TEXT(" Down"); return LCD_GREEN; }
+        PUT_TEXT(" Up");
+        return LCD_BLUE;
+    }
+    if (index < 18U) { // 6..17：每行一个位置，三格依次是名称、左脚、右脚
+        sensor = (uint8_t)((index - 6U) / 3U); // 第几行
+        if (sensor == 0U) sensor = 3U;         // 只是显示顺序：最上面一行放脚趾（3 号），
+        else if (sensor == 3U) sensor = 0U;    // 最下面一行放脚跟（0 号）；日志里的顺序不变
+        column = (uint8_t)((index - 6U) % 3U);
+        if (column == 0U) {
+            if (sensor == 0U) PUT_TEXT("Heel");
+            else if (sensor == 1U) PUT_TEXT("Med");
+            else if (sensor == 2U) PUT_TEXT("Lat");
+            else PUT_TEXT("Toe");
+            return LCD_GREY;
+        }
+        foot = (uint8_t)(column - 1U);
+        if (foot >= FSR_FOOT_COUNT) return LCD_GREY;
+        put_uint_right(ready ? fsr->foot[foot].load[sensor] : fsr->raw[foot * FSR_PER_FOOT + sensor], 4);
+        return ready ? LCD_WHITE : LCD_GREY;
+    }
+    foot = (uint8_t)(index - 18U); // 18、19：上一个周期多长、支撑期占多少
+    if (foot >= FSR_FOOT_COUNT) return LCD_GREY;
+    f = &fsr->foot[foot];
+    put_char(foot == FSR_LEFT ? 'L' : 'R');
+    put_char(' ');
+    if (!ready || f->cycle_ms == 0U) { PUT_TEXT("--"); return LCD_GREY; }
+    put_hundredths((int16_t)((f->cycle_ms + 5U) / 10U));
+    PUT_TEXT("s ");
+    put_uint((uint16_t)(((uint32_t)f->stance_ms * 100U + f->cycle_ms / 2U) / f->cycle_ms));
+    put_char('%');
+    return LCD_WHITE;
+}
+
 static uint16_t slot_text(uint8_t index)
 {
     if (index < 3U) return status_bar_text(index);
     if (page == PAGE_LIVE) return live_text(index);
     if (page == PAGE_STATS) return stats_text(index);
-    return sensor_text(index);
+    if (page == PAGE_SENSOR) return sensor_text(index);
+    return fsr_text(index);
 }
 
 // ---- 每条色条该是什么样：左段宽度和两段的颜色。默认整条是一根分隔线 ----
@@ -445,10 +526,21 @@ static void poll_gait(void)
     }
 }
 
+// 压力那边着地状态或零点状态变了，就马上刷新，不等 200 ms
+static void poll_fsr(void)
+{
+    const fsr_data_t *fsr = fsr_service_data();
+    uint8_t value = (uint8_t)((fsr->foot[FSR_LEFT].contact ? 1U : 0U) | (fsr->foot[FSR_RIGHT].contact ? 2U : 0U)
+                              | ((uint8_t)fsr_cal_state() << 2));
+    if (value == seen_fsr) return;
+    seen_fsr = value;
+    if (page == PAGE_FSR) request_scan();
+}
+
 void ui_log_configuration(void)
 {
     log_begin_line();
-    LOG_TEXT("#C,ui=UI1,lcd=ST7735R_160x128,btn_a=PD2+PB7,btn_b=PD5,debounce_ms=30,long_ms=800,chunk_px=640");
+    LOG_TEXT("#C,ui=UI2,pages=4,lcd=ST7735R_160x128,btn_a=PD2+PB7,btn_b=PD5,debounce_ms=30,long_ms=800,chunk_px=640");
     log_send_line();
 }
 
@@ -476,10 +568,12 @@ void ui_button(button_event_t event, uint32_t now)
         break;
     case BUTTON_B_SHORT:
         if (page == PAGE_SENSOR) calibration_command('c', now);
+        else if (page == PAGE_FSR) fsr_service_start_calibration();
         else running = !running;
         break;
     case BUTTON_B_LONG:
-        if (page != PAGE_SENSOR) reset_session();
+        if (page == PAGE_FSR) fsr_service_abort_calibration();
+        else if (page != PAGE_SENSOR) reset_session();
         else if (calibration == GB_SETTLE || calibration == GB_COLLECT) calibration_command('x', now);
         break;
     default:
@@ -521,6 +615,7 @@ void ui_service(uint32_t now)
         frames_in_window = 0;
     }
     poll_gait();
+    poll_fsr();
 
     if (clear_row < LCD_HEIGHT) { // 正在翻页：先一段一段清屏
         lcd_fill_rect(0, clear_row, LCD_WIDTH, CLEAR_ROWS, LCD_BLACK);

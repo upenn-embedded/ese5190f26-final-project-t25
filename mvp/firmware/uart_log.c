@@ -103,7 +103,7 @@ void log_startup(uint8_t boot_clkpr)
 {
     //打印初始化参数
     log_begin_line();
-    LOG_TEXT("#C,GaitSense_v0.7.1-dev,CPU_cfg=");
+    LOG_TEXT("#C,GaitSense_v0.8.0-dev,CPU_cfg=");
     log_uint32(F_CPU);
     LOG_TEXT(",CLKPR_boot=");
     log_hex_byte(boot_clkpr);

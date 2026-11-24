@@ -3,8 +3,8 @@
     <type>com.microchip.mplab.nbide.embedded.makeproject</type>
     <configuration>
         <data xmlns="http://www.netbeans.org/ns/make-project/1">
-            <name>GaitSenseV3</name>
-            <creation-uuid>3b1f1cf1-bcbd-44f7-8b9a-0c71d63271f0</creation-uuid>
+            <name>GaitSenseV4</name>
+            <creation-uuid>b942ddd1-b3b4-4914-ab13-e205a7c231fd</creation-uuid>
             <make-project-type>0</make-project-type>
             <sourceEncoding>UTF-8</sourceEncoding>
             <make-dep-projects/>

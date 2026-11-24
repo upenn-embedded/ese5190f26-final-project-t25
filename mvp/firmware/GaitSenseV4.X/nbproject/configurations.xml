@@ -17,6 +17,9 @@
       <itemPath>../st7735.h</itemPath>
       <itemPath>../buttons.h</itemPath>
       <itemPath>../ui.h</itemPath>
+      <itemPath>../adc.h</itemPath>
+      <itemPath>../fsr.h</itemPath>
+      <itemPath>../fsr_service.h</itemPath>
     </logicalFolder>
     <logicalFolder name="ExternalFiles"
                    displayName="Important Files"
@@ -38,6 +41,9 @@
       <itemPath>../st7735.c</itemPath>
       <itemPath>../buttons.c</itemPath>
       <itemPath>../ui.c</itemPath>
+      <itemPath>../adc.c</itemPath>
+      <itemPath>../fsr.c</itemPath>
+      <itemPath>../fsr_service.c</itemPath>
     </logicalFolder>
   </logicalFolder>
   <sourceRootList>
@@ -92,7 +98,7 @@
         <property key="call-prologues" value="false"/>
         <property key="default-bitfield-type" value="false"/>
         <property key="default-char-type" value="false"/>
-        <property key="define-macros" value="F_CPU=16000000UL"/>
+        <property key="define-macros" value="F_CPU=16000000UL;FSR_COUNT=4"/>
         <property key="disable-optimizations" value="false"/>
         <property key="extra-include-directories" value=""/>
         <property key="favor-optimization-for" value="-speed,+space"/>
