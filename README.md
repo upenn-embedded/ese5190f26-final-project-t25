@@ -541,6 +541,8 @@ Assignments and time estimates are provisional.
 
 ## MVP Demo
 
+[Firmware with display](mvp/firmware/)
+
 ## Final Report
 
 ### 1. Video
