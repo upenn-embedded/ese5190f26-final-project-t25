@@ -1,0 +1,53 @@
+// GaitSense MVP hardware block diagram.
+// Edit and render for free at https://dreampuf.github.io/GraphvizOnline (paste this file).
+// Solid = working in the MVP. Dashed = planned, not built yet.
+digraph GaitSense {
+    rankdir=LR;
+    graph [fontname="DejaVu Sans", fontsize=12, nodesep=0.35, ranksep=0.7, pad=0.3, bgcolor="white"];
+    node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#ffffff", color="#5f5e5a", penwidth=1.2];
+    edge  [fontname="DejaVu Sans", fontsize=9, color="#5f5e5a", fontcolor="#444441", penwidth=1.2];
+
+    subgraph cluster_left {
+        label="Left insole (built)"; style="rounded"; color="#2a78d6"; fontcolor="#2a78d6";
+        fsrL [label="4 x GHF-10 FSR\nheel / medial FF /\nlateral FF / big toe", fillcolor="#e6f0fb"];
+        divL [label="4 x divider\nFSR + 68 kΩ, 100 nF\n5 V (AVcc)", fillcolor="#e6f0fb"];
+        fsrL -> divL;
+    }
+
+    subgraph cluster_right {
+        label="Right insole (planned)"; style="rounded,dashed"; color="#888780"; fontcolor="#888780";
+        fsrR [label="4 x GHF-10 FSR\n+ 4 x divider", style="rounded,dashed", fontcolor="#888780"];
+    }
+
+    imu [label="LSM6DSO IMU\nabove left ankle\naccel + gyro, 104 Hz", fillcolor="#e9f5ee"];
+
+    subgraph cluster_mcu {
+        label="ATmega328PB Xplained Mini, 16 MHz"; style="rounded,filled"; fillcolor="#f4f3ee"; color="#5f5e5a"; fontcolor="#1f1f1e";
+        adc  [label="ADC0-ADC7\n10-bit, ref AVcc"];
+        twi  [label="TWI1 (I²C)\nPE0 SDA / PE1 SCL\n100 kHz"];
+        spi  [label="SPI0\nPB3 MOSI / PB5 SCK\nPB2 CS / PB0 DC / PB1 RST"];
+        gpio [label="GPIO\nPD2 / PD5 buttons\nPD6 backlight"];
+        uart [label="USART0\nPD0 / PD1\n250000 baud"];
+        tmr  [label="Timer1\n1 ms timebase"];
+        vcc  [label="5 V rail (AVcc)\nalso feeds FSR dividers"];
+        pwm  [label="Timer2 PWM\nPD3 / OC2B", style="rounded,dashed", fontcolor="#888780"];
+    }
+
+    tft  [label="TFT 1.8\" ST7735R\n160 x 128\n4 pages", fillcolor="#fdf1e3"];
+    btn  [label="Buttons A / B\n(A also on-board PB7)", fillcolor="#fdf1e3"];
+    pc   [label="PC dashboard\ngs_dashboard.py\nlive plots, labeled logs", fillcolor="#efeaf8"];
+    erm  [label="ERM coin motor\nIRLB3813 driver\n(merged build only)", style="rounded,dashed", fontcolor="#888780"];
+    flash[label="SPI Flash\n(not started)", style="rounded,dashed", fontcolor="#888780"];
+    pwr  [label="Power: USB 5 V\n(wearable supply planned)", fillcolor="#fbeaea"];
+
+    divL -> adc  [label="ADC0-3\nPC0-PC3"];
+    fsrR -> adc  [label="ADC4-7\nPC4, PC5, PE2, PE3", style=dashed, color="#888780", fontcolor="#888780"];
+    imu  -> twi  [dir=both, label="0x6B"];
+    spi  -> tft;
+    spi  -> flash [style=dashed, color="#888780"];
+    btn  -> gpio;
+    gpio -> tft  [label="backlight"];
+    uart -> pc   [dir=both, label="USB (on-board debugger)"];
+    pwm  -> erm  [style=dashed, color="#888780"];
+    pwr  -> vcc  [label="5 V"];
+}
