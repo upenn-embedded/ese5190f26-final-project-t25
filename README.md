@@ -634,7 +634,7 @@ A cycle runs from one heel strike to the next and is split at the toe-off betwee
 
 *The three states of the detector. The dashed line is a landing with no spike.*
 
-**How the rules were chosen.** The thresholds come from the Sprint 2 walking recordings at 60, 80 and 100 steps/min ([data and figures](#walking-data)). Even at the slowest rate, the mean swing peak (−199 °/s) and heel-strike spike (1.4 g) are two to three times the thresholds, so one pair serves all three rates. The rules were first written as a Python prototype under the MCU's limits (integers only, one sample at a time, no look-ahead), and the C port matched it record for record.
+**How the rules were chosen.** The thresholds come from the Sprint 2 walking recordings at 60, 80 and 100 steps/min ([data and figures](#walking-data)). Even at the slowest rate, the mean swing peak (−199 °/s) and heel-strike spike (1.4 g) are two to three times the thresholds, so one pair serves all three rates. The rules were first written as a [Python prototype](mvp/evidence/prototype/gait_detect.py) under the MCU's limits (integers only, one sample at a time, no look-ahead), and the C port matched it record for record. The figures below are drawn from the logs by [make_gait_figures.py](mvp/evidence/make_gait_figures.py).
 
 ![Shank flexion rate at the three cadences: straight passes and turns](mvp/assets/gait_fig1_passes.png)
 
@@ -650,7 +650,7 @@ A cycle runs from one heel strike to the next and is split at the toe-off betwee
 
 ![Output of the detector prototype on 15 s of the 80 steps/min log](mvp/assets/gait_fig4_detected.png)
 
-*Detector output on 15 s of the 80 steps/min log. The `ay` bump before the first swing is ignored, and the soft last step is counted as missed.*
+*Detector output on 15 s of the 80 steps/min log. The `ay` bump before the first swing is ignored, and the soft last step is counted as missed. Whole recordings with every detected event marked: [60](mvp/evidence/prototype/out/run_20261119_220509_walk_slow_check.png) · [80](mvp/evidence/prototype/out/run_20261119_220509_walk_normal_check.png) · [100](mvp/evidence/prototype/out/run_20261119_220509_walk_fast_check.png) steps/min.*
 
 **FSR contact detection** ([fsr.c](mvp/firmware/fsr.c)):
 
@@ -726,13 +726,23 @@ Videos (no sound; click to open):
 
 | ID | Status | Completed for the MVP | Still open |
 | --- | --- | --- | --- |
-| SRS-01 Calibration | **Done** | FSR zeroing takes 1 s and gyro calibration 8 s (limit 20 s). Each was run five times in a row and succeeded every time ([FSR](mvp/assets/video_fsr_zeroing_x5.mp4), [gyro](mvp/assets/video_gyro_calibration_x5.mp4)), with the same gyro bias each time (0.54, −0.35, −0.22 °/s). Contact detection starts only after zeroing | |
-| SRS-02 Event detection | **Partly done** | Toe-off, mid-swing peak and heel strike are detected on the board in real time. On 160 cycles at 60, 80 and 100 steps/min, a heel strike was found for 190 of 198 swings (96%) and confirmed about 10 ms after the spike; 30 s of standing gave no events; the output is identical to the offline prototype | Precision and recall against video. Toe-off latency is 158–219 ms against the 150 ms limit; the FSR contact signal will shorten it |
+| SRS-01 Calibration | **Done** | FSR zeroing takes 1 s and gyro calibration 8 s (limit 20 s). Each was run five times in a row and succeeded every time ([FSR](mvp/assets/video_fsr_zeroing_x5.mp4), [gyro](mvp/assets/video_gyro_calibration_x5.mp4)), with the same gyro bias each time (0.54, −0.35, −0.22 °/s). The five calibrations in the walking logs also took 8.0 s each. Contact detection starts only after zeroing | |
+| SRS-02 Event detection | **Partly done** | Toe-off, mid-swing peak and heel strike are detected on the board in real time. On 160 cycles at 60, 80 and 100 steps/min, a heel strike was found for 190 of 198 swings (96%) and confirmed about 10 ms after the spike. Three earlier sessions give 469 of 479 swings (98%) with the same thresholds. Four minutes with the leg kept still, in six recordings, gave no events, and the board's records are identical to the offline prototype's | Precision and recall against video. Toe-off latency is 158–219 ms against the 150 ms limit; the FSR contact signal will shorten it |
 | SRS-03 Phase durations | **Partly done** | Cycle, stance and swing are computed on the board from the IMU and from the FSR insole. The mean IMU cycle is within 16 ms of the metronome at all three rates | Stance and swing error against video |
 | SRS-04 Rhythmic cues | **Done standalone** | Passed in standalone testing (Sprint 1) | Add the motor to the MVP build |
 | SRS-05 TFT and controls | **Mostly done** | Four pages; live values refresh every 200 ms (5 per second, 2 required). The buttons handle page changes, start/stop, reset and both calibrations without a restart: ten presses in a row behave correctly in the calibration videos | Cue-setting control, which needs the motor |
-| SRS-06 UART records | **Partly done** | Timestamped `F`, `G` and `P` records at 250000 baud with a dropped-line counter; the PC dashboard captures and plots them. A Sprint 2 capture ran 10.8 minutes with no missing or malformed line, and all 43 `G` and 10 `P` records of another capture matched the PC recomputation | Five-minute test with the MVP build |
+| SRS-06 UART records | **Partly done** | Timestamped `F`, `G` and `P` records at 250000 baud with a dropped-line counter; the PC dashboard captures and plots them. A Sprint 2 capture has 66,718 frames in a row (10.8 minutes) with no missing or malformed line, and all 43 `G` and 10 `P` records of another capture match the PC recomputation. In four recordings of 25–30 s, the shared build streams IMU frames and eight ADC channels with no missing, dropped or malformed record | Five-minute test with the MVP build |
 | SRS-07 Flash logging | **Not started** | | SPI Flash storage and retrieval |
+
+**How the data was collected.** One team member walked with the IMU strapped above the left ankle. The board sent every frame over UART, and the PC saved one log per segment (calibration, stationary, each walking speed). Gait events come from the board's own `G` and `P` lines where the build had the detector, and otherwise from the [detector prototype](mvp/evidence/prototype/gait_detect.py) run on the logged frames. `python mvp/evidence/check_evidence.py` recomputes all the log-based numbers in sections 4 and 5 ([saved output](mvp/evidence/results.txt), [list of files](mvp/evidence/README.md)).
+
+| Recording | How it was collected | Outcome |
+| --- | --- | --- |
+| [Metronome session](sprint2/evidence/run_20261119_220509/)<br>IMU logger v0.5.1<br>SRS-02, 03, 06 | Seated calibration, 30 s stationary, ten straight passes each at 60, 80 and 100 steps/min, 30 s stationary | 198 swings, 190 heel strikes, 160 cycles. Mean cycle 1990, 1516 and 1212 ms against 2000, 1500 and 1200 ms. No event while stationary. [Event tables, cycle tables and check plots](mvp/evidence/prototype/out/) |
+| [On-board session](sprint2/evidence/run_20261119_234707/session.log)<br>v0.6.1 with the detector<br>SRS-02, 03, 06 | Seated calibration, 30 s stationary, two walking passes | 43 `G` and 10 `P` records, the same as the prototype's on the 13,068 logged frames. None while stationary |
+| [Three earlier sessions](mvp/evidence/sessions/)<br>IMU logger v0.5.1<br>SRS-02 | 12 minutes of slow, normal and fast walking on two days, and 160 s stationary | 479 swings, 469 heel strikes (98%), 398 cycles with the same thresholds. No event while stationary |
+| [Eight-channel stream](data/)<br>shared build v0.6.1<br>SRS-06 | Four dashboard recordings of 25–30 s (`run_20261120_*`) with the ADC inputs open | IMU at 103.0 Hz and ADC at 100.0 Hz. No missing, dropped or malformed record |
+| [Videos](#3-demo)<br>MVP build<br>SRS-01, 05 | Phone video of the screen | FSR zeroing 5 of 5 in about 1 s. Gyro calibration 5 of 5 in 8 s with the same bias. One calibration rejected after the board moved, then accepted |
 
 ### 5. Hardware requirements (HRS)
 
@@ -746,6 +756,16 @@ Videos (no sound; click to open):
 | HRS-06 30 min on wearable supply | **Done on USB power** | Ran 33 minutes on USB power without a reset; gyro calibration, the FSR readings and gait detection all still worked at the end ([video](mvp/assets/video_run_33min.mp4)) | Wearable supply |
 | HRS-07 Main unit ≤ 250 g, secure | **Partly done** | Main unit assembled on one perfboard; enclosure designed in CAD | Print, weigh, wear test |
 | HRS-08 Leads and connectors | **Partly done** | Insole leads taped along the edge, leaving at the heel | Continuity check after walking |
+
+**How the data was collected.** Bench logs for the sensors, the walking logs of section 4 for the IMU on the leg, and video for the long run.
+
+| Recording | How it was collected | Outcome |
+| --- | --- | --- |
+| [FSR press test](sprint2/evidence/fsr/press_test.log), [single-leg stance](sprint2/evidence/fsr/single_leg_stance.log)<br>`fsr_bringup`<br>HRS-01 | Four sensors on the bench, each pressed once by hand for 13–17 s, with unloaded time before and after. Then standing on one leg on the loose sensors | Unloaded: every channel reads 0 in all 180 samples. Pressed: mean 495–591 counts, and the other three channels stay at 0. Standing: up to 661 counts |
+| [IMU bench tests T1–T6](sprint1/evidence/)<br>IMU logger v0.4.0<br>HRS-02 | Start-up, 60 s of continuous frames, calibration, motion during calibration, SDA pulled out and put back | 6138 frames in a row at 103.02 Hz. Calibration is rejected after motion and after a bus dropout |
+| [Axis check](mvp/evidence/sessions/run_20261117_205507/session.log)<br>IMU logger v0.5.1<br>HRS-02 | IMU strapped on, lower leg flexed and extended a few times | Rotation is almost all about z: RMS 29.7 °/s against 4.5 and 3.7 °/s about x and y. x reads +0.95 g |
+| Walking logs of section 4<br>HRS-02, 05 | As in section 4 | 103.0 Hz in all 12 walking logs, with no `#E` line. 11 logs have every sequence number; one has a cut-off line (9 frames) |
+| [33-minute run](mvp/assets/video_run_33min.mp4)<br>MVP build<br>HRS-06 | Board left running on USB power; video of the 33rd minute | No reset. Gyro calibration, FSR readings and gait detection still work |
 
 ### 6. Remaining elements
 

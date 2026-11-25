@@ -1,0 +1,121 @@
+GaitSense MVP: numbers recomputed from the logs in this repository
+(python mvp/evidence/check_evidence.py)
+Each heading names the requirements the numbers are used for.
+
+1. Walking at 60, 80 and 100 steps/min with a metronome   [SRS-02, SRS-03, HRS-02, HRS-05]
+   sprint2/evidence/run_20261119_220509, IMU logger v0.5.1-dev, raw frames over UART
+
+   log                                frames  seconds  rate Hz  missing  malformed   #E
+   walk_slow.log                       19298    187.3   103.02        0          0    0
+   walk_normal.log                     14279    138.6   103.02        0          0    0
+   walk_fast.log                       13475    130.8   103.01        0          0    0
+
+   Detector (prototype/gait_detect.py) on these frames:
+   steps/min  swings  heel strikes  no spike  cycles  mean cycle  target   diff  stance
+          60      72            70         2      60     1990 ms    2000    -10     63%
+          80      66            60         6      50     1516 ms    1500    +16     59%
+         100      60            60         0      50     1212 ms    1200    +12     57%
+   total: 198 swings, 190 with a heel strike (96%), 160 cycles
+   (one gait cycle is two steps, so the target cycle is 120000 / steps per minute)
+
+   Time from an event to the frame that confirms it, mean / longest (ms):
+   steps/min      toe-off   swing peak   heel strike
+          60    219 / 476    197 / 301       10 / 11
+          80    183 / 300    134 / 224       10 / 11
+         100    158 / 242    106 / 174       10 / 11
+
+   Saved tables prototype/out/*_events.csv and *_cycles.csv hold the same records: yes
+
+2. Leg kept still: the detector must stay silent   [SRS-02]
+
+   log                                                   seconds  events
+   run_20261119_220509/static_pre.log                       30.7       0
+   run_20261119_220509/static_post.log                      32.6       0
+   run_20261119_234707/static_pre.log                       31.8       0
+   run_20261119_105456/static_pre.log                       60.0       0
+   run_20261119_105456/static_post.log                      60.0       0
+   run_20261119_111314/static_pre.log                       40.7       0
+   total: 256 s (4.3 min), 0 events
+
+3. Record continuity of one whole capture   [SRS-06]
+   sprint2/evidence/run_20261119_220509/session.log
+
+   67090 well-formed frames over 651.3 s
+   one garbled line, two lines run together (line 73418): S,66719,647982,647984,46648014,4044,204,-799,29,-2,-7,1
+   sequence numbers with no well-formed frame: 4 (the garbled frame and the 3 after it)
+   longest run with every sequence number present: 66718 frames, 647.6 s (10.8 min)
+
+4. Detection running on the board   [SRS-02, SRS-03, SRS-06]
+   sprint2/evidence/run_20261119_234707/session.log, firmware v0.6.1-dev (G = event, P = cycle)
+
+   log                                frames  seconds  rate Hz  missing  malformed   #E
+   session.log                         13068    126.8   103.01        0          0    0
+   records from the board: 43 G + 10 P;  prototype on the logged frames: 43 + 10
+   compared record by record (kind, time, value, confirmation time; cycle, stance, swing): identical
+   cycles reported by the board: 1436-1573 ms, stance share 54-62%
+   G or P lines in the 32 s stationary segment (static_pre.log): 0
+
+5. Gyro-bias calibration as logged by the firmware   [SRS-01]
+
+   log                                   start->ready   bias x / y / z (dps)       stationary mean - bias (dps)
+   run_20261119_220509/cal.log                  8.0 s   +0.68 / -0.48 / -0.38       pre -0.00/-0.01/+0.00   post +0.03/-0.05/-0.00
+   run_20261119_234707/cal.log                  8.0 s   +0.67 / -0.52 / -0.40       pre -0.00/+0.00/-0.01
+   run_20261119_105456/cal.log                  8.0 s   +0.39 / -0.13 / -0.51       pre +0.32/-0.38/+0.11   post +0.35/-0.38/+0.11
+   run_20261119_111314/cal.log                  8.0 s   +0.70 / -0.52 / -0.41       pre -0.00/+0.01/+0.01
+   run_20261115_163110/cal.log                  8.0 s   +0.82 / -0.52 / -0.45       
+   105456: the leg moved slowly during this calibration (tools/check_capture.py flags it), so its bias
+   is 0.3-0.4 dps off. Gait detection works on the raw gz and does not use the bias.
+   Rejected calibrations in the Sprint 1 bench logs (sprint1/evidence):
+   T4_R1                                #K,state=FAILED,id=1,t_ms=5650,reason=GYRO_MOTION
+   T6_R2                                #K,state=FAILED,id=1,t_ms=11542,reason=GAP
+
+6. FSR bench press test   [HRS-01]
+   sprint2/evidence/fsr/press_test.log, fsr_bringup build, four sensors, one line every 233 ms
+
+   Unloaded: 180 samples (42 s) before and after the presses; largest reading on any channel: 0
+
+   sensor                     press  steady  loaded mean    SD   max   other three, maximum
+   Heel (FSR1)               17.5 s  14.7 s          536    66   658                      0
+   Medial forefoot (FSR2)    17.2 s  15.6 s          495    48   576                      0
+   Lateral forefoot (FSR3)   13.0 s  10.9 s          591    67   780                      0
+   Big toe (FSR4)            16.5 s  14.0 s          520    26   627                      0
+   Separation = (loaded mean - unloaded mean) / unloaded SD. The unloaded SD is 0, so 1 count is used:
+   495 to 591 (HRS-01 asks for at least 5)
+   single_leg_stance.log, largest readings: 661 / 218 / 596 / 648
+
+7. IMU and eight ADC channels in one stream   [SRS-06]
+   data/<mode>/run_20261120_*/raw_serial.log, shared build v0.6.1-dev, recorded with the dashboard
+
+   recording                                    seconds |    IMU rate Hz missing |    ADC rate Hz missing skipped dropped malformed
+   walk_normal/run_20261120_165434_194561          24.6 |   2533  103.01       0 |   2458  100.00       0       0       0         0
+   walk_normal/run_20261120_171138_871338          30.0 |   3089  103.00       0 |   2998  100.00       0       0       0         0
+   walk_slow/run_20261120_171758_553191            30.0 |   3092  103.03       0 |   3001  100.00       0       0       0         0
+   single_leg_stance/run_20261120_171956_682989    30.0 |   3092  103.03       0 |   3000  100.00       0       0       0         0
+   All eight ADC readings float between 245 and 708 counts, as open inputs do (a connected, unloaded
+   channel reads 0), so these recordings test the data stream, not the insole.
+
+8. IMU on the bench, 60 s (Sprint 1 test T2, firmware v0.4.0)   [HRS-02]
+
+   log                                frames  seconds  rate Hz  missing  malformed   #E
+   T2                                   6138     59.6   103.02        0          0    0
+   time between frames: 9 ms x 1804, 10 ms x 4329, 11 ms x 4
+
+9. Earlier walking sessions, same detector and thresholds   [SRS-02, HRS-02]
+   mvp/evidence/sessions/, IMU logger v0.5.1-dev
+
+   log                                frames  seconds  rate Hz  missing  malformed   #E  | swings heel strikes cycles mean cycle stance
+   20261115_163110/walk_slow.log        2062     20.0   103.02        0          0    0  |      8            8      7    2496 ms    66%
+   20261115_163110/walk_slow_2.log      2062     20.0   103.02        0          0    0  |      8            7      5    2539 ms    68%
+   20261119_105456/walk_slow.log        6182     60.0   103.01        0          0    0  |     16           15     12    3582 ms    79%
+   20261119_105456/walk_normal.log      6182     60.0   103.02        0          0    0  |     30           29     25    1670 ms    63%
+   20261119_105456/walk_fast.log        6183     60.0   103.02        0          0    0  |     41           41     34    1135 ms    56%
+   20261119_111314/walk_slow.log       22238    215.9   103.02        0          0    0  |    124          124    106    1505 ms    61%
+   20261119_111314/walk_normal.log     15026    145.8   103.02        0          0    0  |    112          110     94    1158 ms    57%
+   20261119_111314/walk_fast.log       15354    149.1   102.96        9          1    0  |    140          135    115     972 ms    55%
+   total: 12.2 min of walking, 479 swings, 469 with a heel strike (98%), 398 cycles
+   111314/walk_fast.log: one line was cut off in the capture (line 10130); 9 frames in a row have no
+   well-formed line there. Every other segment has every sequence number.
+
+   Axis check, the lower leg flexed and extended a few times (run_20261117_205507/session.log):
+   rotation rate, RMS: gx 4.5, gy 3.7, gz 29.7 dps;  mean ax +0.95 g (x points up the shank)
+   1 error frame and 1 #E line (#E,ADDR_NACK) at power-up; valid frames follow from 1.3 s
