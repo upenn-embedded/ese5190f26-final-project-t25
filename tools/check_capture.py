@@ -110,7 +110,7 @@ def check(path, scales=None):
     acc_scale, gyro_scale = scales or scales_for(path)
     S, K, E, F, R, boots = [], [], [], [], [], 0
     fsr_rows, fsr_malformed = [], 0
-    imu_drop_counts = []
+    imu_drop_counts, tx_drop_counts = [], []
     lines = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -142,6 +142,8 @@ def check(path, scales=None):
                 try:
                     kv = dict(item.split('=', 1) for item in p[1:])
                     imu_drop_counts.append(int(kv['imu_dropped']))
+                    if 'tx_dropped' in kv:
+                        tx_drop_counts.append(int(kv['tx_dropped']))
                 except (ValueError, KeyError):
                     E.append('Malformed transport status: '+line)
             elif p[0] == "#F":
@@ -194,7 +196,11 @@ def check(path, scales=None):
     imu_dropped = imu_drop_counts[-1]-imu_drop_counts[0] if len(imu_drop_counts) >= 2 else 0
     if imu_drop_counts:
         print(f'  IMU unsent frames: {imu_dropped} between status snapshots; {imu_drop_counts[-1]} cumulative from boot')
-    ok = not (clipped or E or R or gaps or long_dt or scale_bad or imu_dropped) and fsr_ok
+    tx_rejected = sum(b-a if b >= a else b for a,b in zip(tx_drop_counts,tx_drop_counts[1:]))
+    if tx_drop_counts:
+        print(f'  UART rejected line enqueues: {tx_rejected} between status snapshots; '
+              f'{tx_drop_counts[-1]} cumulative from boot (overlaps FSR drops)')
+    ok = not (clipped or E or R or gaps or long_dt or scale_bad or imu_dropped or tx_rejected) and fsr_ok
     print("  result: " + ("pass" if ok else "items to check, see above"))
     return {
         "ok": ok,
@@ -206,6 +212,7 @@ def check(path, scales=None):
         "gyro_scale": gyro_scale,
         "clipped": clipped,
         "errors": len(E),
+        "tx_rejected": tx_rejected,
         "cal": cal,
     }
 

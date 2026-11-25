@@ -1,111 +1,100 @@
 # Capture dashboard
 
-
-
-## Open the UI
-
-Open the repository root in VS Code, then select **Terminal > New Terminal**. Use Python 3.10+ with Tkinter.
-
-Install dependencies on the first run:
+Install dependencies, build/upload, and open from the repository root:
 
 ```powershell
 python -m pip install -r tools/requirements.txt
-```
-
-Open the dashboard:
-
-```powershell
+pio run -e MVPdemo -t upload
 python tools/gs_dashboard.py
 ```
 
-Close the PlatformIO serial monitor, select the port and **250000 baud**, then click **Connect**. Select a recording mode and click **Start** to save data.
+Use Python 3.10+ with Tkinter. Close other serial monitors and connect at **250000 baud**.
 
-## Firmware upload
+## Mode switching
 
-After firmware changes, build and upload with PlatformIO:
+The device starts in Standalone: LCD and on-board calculations work without a PC,
+and UART TX is off. **Connect** requests PC mode. The **PC mode** and
+**Standalone / LCD** buttons explicitly switch modes while the serial port stays open.
+The screen's fifth **Mode** page also toggles modes with B. Its long B press selects
+Standalone. After a physical Standalone selection, the dashboard stops heartbeats
+once the stream has been silent for 2.5 s; it does not force PC mode back on.
 
-```sh
-pio run -e merged -t upload
-```
+The dashboard sends a heartbeat every 0.5 s. Lost heartbeats make the board return
+to Standalone after 3 s. Controlled disconnect sends motor OFF and Standalone.
+Physical disconnection retains MCU/LCD operation and existing motor state. If USB
+is the only power source, removing it also removes power; standalone operation needs
+the intended wearable supply. Merely plugging in USB does not enable output without
+the application's handshake.
 
-Default `merged` includes motor + eight FSRs + IMU. The MCU acquires/timestamps raw samples and controls motor timing; the PC handles calibration and gait processing. Keep IMU SDA on **PE0/J5**, SCL on **PE1/I5**; ADC0-7 belong to FSRs. Motor PWM stays on **PD3/J201-4**. See the [resource map](resource-map.md).
+Both modes keep the same MCU calibration, gait calculations, and LCD statistics.
+Changing modes does not recalibrate or reset them. PC reconnect obtains current gyro
+bias and FSR baseline snapshots. No offline raw logs are stored or replayed.
 
+## Calibration and recording
 
+Keep the IMU still and press **IMU: keep still** (`c`); wait about 8 s for READY.
+Unload all eight FSRs and press **FSR: unload both feet** (`f`); wait about 1 s.
+The same operations are available on the LCD Sensor and FSR pages using B.
+Calibration stops motor cues. **Abort / motor off** (`x`) aborts calibration;
+**Motor OFF** (`m`) preserves calibration. Motor start/rate/duty changes are blocked
+while calibrating. MCU results, not PC results, drive the LCD.
 
-## Capture
+Select an activity label, duration, and data root. **Start** saves a recording;
+**Stop** or a duration limit ends it. Duration 0 is continuous. Switching to
+Standalone ends any current PC recording. Preview and data saving remain separate.
+Motor controls are separate from recording and use 60/90/120 cues/min, 150 ms pulses,
+and duty in 10% steps.
+The LCD's sixth **Pacing** page additionally selects 60–180 steps/min in increments
+of 10 (one vibration per step): B short changes the rate, B long starts/stops cues.
+It uses the same motor state as the PC controls and also works fully offline.
+The displayed target is independent of the measured cadence on Live. Changing pages
+does not stop cues; calibration stops them and blocks restart/rate changes until done.
+The 1–3 Hz cue frequency is separate from the motor driver's approximately 977 Hz PWM.
 
+Original plot names show **MCU results**. Additional **PC corrected gyro**, **PC IMU
+gait durations**, **PC FSR contact**, and **PC FSR durations** use the existing PC
+algorithms on the received raw stream with device calibration snapshots. This is
+additional PC processing; neither result replaces or double-counts the other.
+The algorithms remain independent IMU/FSR estimates, not sensor fusion.
 
+FSR positions are left heel/medial/lateral/toe then right heel/medial/lateral/toe.
+Physical ADC mapping in `MVPdemo` is **3,1,2,0,4,5,6,7**. Values are ADC counts, not
+calibrated force. A floating unconnected sensor can cause zeroing failure.
 
-1. Close other serial monitors. Select the detected port and **250000** baud, then **Connect**. Refresh ports after reconnecting USB. The baud selector must match the firmware; it does not change the MCU configuration.
+## Saved records and transport
 
-2. Keep the IMU still and click **IMU: keep still**; wait about 8 s for READY. Unload all eight connected FSRs and click **FSR: unload both feet**; wait about 1 s for READY. The PC computes gyro bias and eight independent ADC baselines. Calibration stops motor cues and fails on missing samples or an interrupted stream. Recalibrate after a board reset or reconnect.
+Each recording creates `data/<mode>/run_<timestamp>/` (or the selected root):
 
-3. Select a recording mode, duration, and data root; the UI shows the mode-specific destination. **Start** saves a labeled segment; **Stop** or the time limit ends it. Duration `0` means continuous recording. The mode is a manual label, not an automatic gait classifier. Raw capture is also available before calibration; gait/contact outputs then remain invalid.
+- `raw_serial.log`: received device records only.
+- `session.log`: device records, PC-derived records, configuration/calibration snapshots,
+  and recording markers.
+- `metadata.json`: processing mode (`hybrid` for this build), configuration and recording details.
+- `check_report.txt`: automatic sampling/log continuity checks.
 
-4. Choose a plot and click **Open plot**, or **Open IMU + FSR** for four windows. Each window has channel checkboxes and a 5/10/30/60 s view. Available plots include acceleration (g), angular velocity and bias-corrected gyro (deg/s), eight FSR ADC readings, contact states, and FSR/IMU gait durations (ms). FSR values are ADC counts, not calibrated force.
-
-5. Use **Motor ON/OFF** separately from recording Start/Stop. Rates are 60/90/120 cues/min, each cue lasts 150 ms, and duty changes in 10% steps. Stopping a recording or disconnecting requests motor OFF. **Abort / motor off** also aborts IMU calibration; use **Motor OFF** to preserve it.
-
-
-
-Connection enables live preview; only **Start** writes data. Motor controls require `merged`; sensor-only builds retain acquisition/calibration. Reopen or reset the board if startup configuration was missed. UI Stop cannot guarantee motor shutdown after an unplugged data cable; switch off the motor supply if needed.
-
-
-
-Calibration failures show the reason next to FAILED: `GAP` (discontinuous sequence or timing), `GYRO_MOTION` (movement during calibration), `NO_DATA` (stream stopped), `IO` (invalid IMU frame), or `ABORT` (cancelled). Equal FIFO-estimated sample timestamps are accepted when sequence numbers are consecutive and MCU read timestamps advance normally.
-
-## Saved output
-
-
-
-Each segment creates `data/<mode>/run_<timestamp>/` (or `<selected root>/<mode>/run_<timestamp>/`). See the [data guide](data.md) for categories and copied Sprint 2 evidence:
-
-
-
-- `raw_serial.log`: only received serial lines during this recording; no derived samples.
-
-- `session.log`: received serial records plus PC-derived `HF/B/G/P`, configuration/calibration snapshots, and command markers. Host processing is identified by `#C,host_algorithms=...`.
-
-- `metadata.json`: port, baud, mode, start/stop times, and stop reason.
-
-- `check_report.txt`: automatic checks after Stop.
-
-
-
-Recording and processing run separately from plotting. Histories and preview queues are bounded; skipped previews do not remove records already received by the file worker. The status bar refreshes once per second: IMU/FSR show received frames per second, while gaps, errors, malformed frames, missed ticks, unsent records, and skipped previews show increases during the displayed interval. RX shows kB/s and link utilization. Reconnecting or resetting the board starts a new interval; original sequence numbers and cumulative counters remain in the logs. Preview gaps can also result from skipped UI updates; check saved logs for actual transport losses. These checks do not establish force calibration or gait accuracy.
-
-
-
-## Transport and processing
-
-
-
-`merged` uses raw1 records:
-
-
+New `processing=hybrid,protocol=gait2` device output:
 
 ```text
-
 S,seq,t_ms,t_read_ms,ax,ay,az,gx,gy,gz,valid
-
-F,seq,t_ms,adc0,adc1,adc2,adc3,adc4,adc5,adc6,adc7,skipped_ticks,dropped_logs
-
-#D,t_ms=...,imu_dropped=...
-
+F,seq,t_ms,Lheel,Lmed,Llat,Ltoe,Rheel,Rmed,Rlat,Rtoe,cal_valid,contact_L,contact_R,cycle_L,stance_L,swing_L,cycle_R,stance_R,swing_R,skipped_ticks,dropped_logs
+B,seq,t_ms,gx_mdps,gy_mdps,gz_mdps,cal_valid,cal_id
+G,kind,t_ms,value_raw,detected_ms
+P,t_ms,cycle_ms,stance_ms,swing_ms
+#D,t_ms=...,imu_dropped=...,tx_dropped=...
 ```
 
+PC-only `HB/HG/HP` correspond to B/G/P; `HF` is the PC-computed FSR result.
+They appear only in `session.log`. Gyro bias arrives in `#K,BIAS`; FSR baselines
+in `#FC,BASELINE`. Commands: `p` enters PC mode and requests snapshots; `h` renews
+an active PC connection; `l` returns to Standalone. A serial monitor must send
+periodic `h` (less than 3 s apart) to keep streaming. Heartbeats alone cannot enable TX.
 
+FSR sampling is 100 Hz, IMU nominally 104 Hz; MCU B output is decimated to about
+10 Hz, whereas PC HB can follow each received IMU frame. UART capacity at 250000
+baud/8N1 is nominally 25000 bytes/s. Sampling/processing never wait for UART space.
+`TX rejected` counts failed enqueue attempts and overlaps FSR dropped output;
+`IMU dropped` counts skipped raw S output. Offline suppression does not increase
+these counters. A complete PC recording still requires checking for lost lines.
 
-All eight FSR channels are scanned in each 10 ms frame (100 Hz per channel). IMU runs at nominal 104 Hz. At 250000 baud / 8N1, UART capacity is 25000 bytes/s. With maximum decimal field widths, `S` is 80 bytes including CRLF and `F` is 87: `104*80 + 100*87 = 17020 bytes/s` (68.1%). Status/startup/error records are additional traffic. This budget is not a measured no-loss guarantee; verify counters and timing with all modules running. The 16 MHz USART divider gives exactly 250000 baud nominally; actual clock tolerance still applies. See [Microchip's datasheet](https://ww1.microchip.com/downloads/aemDocuments/documents/MCU08/ProductDocuments/DataSheets/40001906C.pdf).
-
-
-
-FSR arrays, packet fields, host baselines, and left/right plots all include channels 0-7. There is no reserved-but-unimplemented second foot. `HF` in processed logs has the earlier 22-field FSR layout with PC-calculated validity, contacts, and durations. `B/G/P` are also PC-derived in `merged`. Algorithms use MCU timestamps; PC scheduling does not redefine sampling intervals. Original `sensors`/`imu_bringup` builds retain their MCU algorithms for comparison. Use the dashboard for capture and host processing.
-
-
-
-The UI only displays serial data and results derived from it. Before connecting, plots remain empty; disconnecting clears the live plots while saved recordings remain available.
-
-
-
-Host regression checks: `python -m unittest discover -s tools -p "test_*.py"`.
+Legacy raw1 host-processing firmware and gait1 MCU-only firmware remain supported;
+mode switching is enabled for gait2. For legacy firmware, reset after connection
+if its startup header was missed. Tests: `python -m unittest discover -s tools -p "test_*.py"`.

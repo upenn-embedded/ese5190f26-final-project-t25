@@ -3,6 +3,7 @@
 
 #include <avr/io.h>
 #include <util/delay.h>
+#include <string.h>
 
 static uint16_t baseline[FSR_COUNT];
 static uint32_t cal_sum[FSR_COUNT];
@@ -49,12 +50,25 @@ void fsr_init(void)
     fsr_cal_abort();
 }
 
+void fsr_sample_gap(fsr_data_t *data)
+{
+    memset(data->foot, 0, sizeof(data->foot));
+    data->left_pct = 0;
+    if (cal_state == FSR_CAL_RUNNING) cal_state = FSR_CAL_FAILED;
+}
+
 static void read_all(uint16_t raw[FSR_COUNT])
 {
     uint8_t ch;
     for (ch = 0; ch < FSR_COUNT; ++ch) {
-        (void)adc_read(ch); /* discard first conversion after switching channel */
-        raw[ch] = adc_read(ch);
+        uint8_t physical = ch;
+#if defined(FSR_SWAP_LEFT_HEEL_TOE) && FSR_SWAP_LEFT_HEEL_TOE
+        /* Logical order remains heel, medial, lateral, toe, then right foot. */
+        if (ch == 0U) physical = 3U;
+        else if (ch == 3U) physical = 0U;
+#endif
+        (void)adc_read(physical); /* discard first conversion after switching channel */
+        raw[ch] = adc_read(physical);
     }
 }
 

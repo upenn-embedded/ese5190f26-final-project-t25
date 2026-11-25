@@ -1,0 +1,8 @@
+#ifndef TEST_AVR_IO_H
+#define TEST_AVR_IO_H
+#include <stdint.h>
+extern uint8_t DDRC, PORTC, DDRE, PORTE, DIDR0, PRR0, UCSR0A, UCSR0B,
+    UCSR0C, UBRR0H, UBRR0L, UDR0, CLKPR;
+enum { PE2=2, PE3=3, PRUSART0=1, TXEN0=3, RXEN0=4, UCSZ01=2, UCSZ00=1,
+       UDRIE0=5, RXC0=7, FE0=4, DOR0=3 };
+#endif

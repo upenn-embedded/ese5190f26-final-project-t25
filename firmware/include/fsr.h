@@ -6,6 +6,7 @@
 
 /* 8 FSRs, 4 per foot.
  * Sensors 0-3: left foot on ADC0-3 (PC0-PC3).
+ * With FSR_SWAP_LEFT_HEEL_TOE=1 (MVPdemo), logical heel/toe use ADC3/ADC0.
  * Sensors 4-7: right foot on ADC4-7 (PC4, PC5, PE2, PE3).
  * Order within each foot: heel, medial forefoot, lateral forefoot, big toe.
  */
@@ -74,5 +75,7 @@ uint16_t fsr_baseline(uint8_t sensor);
 /* Call every 10 ms. Also advances nonblocking calibration when running.
  * Raw readings remain available before calibration; gait updates require READY. */
 void fsr_update(uint32_t now_ms, fsr_data_t *data);
+/* Break partial gait cycles; fail an in-progress zeroing after a missed tick. */
+void fsr_sample_gap(fsr_data_t *data);
 
 #endif

@@ -37,9 +37,36 @@ void motor_cue_stop(void)
     status_pending = true;
 }
 
+bool motor_cue_set_cadence(uint8_t steps_per_minute)
+{
+    uint16_t period;
+    if (steps_per_minute < MOTOR_CUE_MIN_SPM || steps_per_minute > MOTOR_CUE_MAX_SPM
+        || steps_per_minute % MOTOR_CUE_STEP_SPM != 0U) return false;
+    /* Round to the nearest 1 ms tick; keep division outside the atomic block. */
+    period = (uint16_t)((60000UL + steps_per_minute / 2U) / steps_per_minute);
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        period_ms = period;
+        phase_ms = 0;
+        motor_set_percent(running ? percent : 0);
+    }
+    status_pending = true;
+    return true;
+}
+
+void motor_cue_get_status(motor_cue_status_t *status)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        status->period_ms = period_ms;
+        status->duty_pct = percent;
+        status->running = running != 0;
+    }
+}
+
 bool motor_cue_command(uint8_t command)
 {
     bool handled = true;
+    if (command >= '1' && command <= '3')
+        return motor_cue_set_cadence(command == '1' ? 60U : command == '2' ? 90U : 120U);
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
         switch (command) {
         case 's':
@@ -51,11 +78,6 @@ bool motor_cue_command(uint8_t command)
             running = 0;
             phase_ms = 0;
             motor_stop();
-            break;
-        case '1': case '2': case '3':
-            period_ms = command == '1' ? 1000 : command == '2' ? 667 : 500;
-            phase_ms = 0;
-            motor_set_percent(running ? percent : 0);
             break;
         case '+':
             if (percent <= 90) percent += 10;

@@ -25,26 +25,43 @@ New UI recordings use `data/<mode>/run_<timestamp>/`. Each `session.log` covers 
 
 | File | Contents |
 | --- | --- |
-| `raw_serial.log` | Received serial lines only; with `merged`, raw IMU/ADC readings and device status |
-| `session.log` | Received lines plus PC-derived calibration and gait results, and recording markers |
+| `raw_serial.log` | Received serial lines only; with current `MVPdemo`, raw IMU/FSR readings, MCU-computed results, and device status |
+| `session.log` | Received lines, configuration/calibration snapshots, and recording markers; PC-derived results in host or hybrid processing mode |
 | `check_report.txt` | Sampling and continuity checks, including gaps and malformed records |
 | `metadata.json` | Activity label, serial settings, recording times, and stop reason |
 
-In a `merged` session, the data records are:
+In a session with `MVPdemo`, the data records are:
 
 | Prefix | Meaning |
 | --- | --- |
 | `S` | IMU sequence number, sample/read timestamps, raw three-axis acceleration and angular velocity, and validity |
-| `F` | Sequence number, timestamp, eight FSR ADC values (0–1023), and missed-tick/dropped-log counters; ADC values are not calibrated force |
+| `F` | Sequence number, timestamp, eight logical-position FSR readings (0–1023), calibration validity, contacts and per-foot durations, plus missed-tick/dropped-log counters; values are not calibrated force |
 | `B` | Bias-corrected three-axis angular velocity (mdps), timestamp, validity, and calibration ID |
 | `G` | Estimated IMU event: toe-off (`TO`), mid-swing peak (`SP`), or heel strike (`HS`), with event time, raw feature value, and confirmation time |
 | `P` | IMU cycle-ending timestamp and cycle, stance, and swing durations |
-| `HF` | FSR readings, calibration validity, left/right contact states, and each foot's latest cycle, stance, and swing durations, plus acquisition counters |
+| `HF` | PC-derived FSR readings, calibration validity, left/right contact states, and each foot's latest cycle, stance, and swing durations, plus acquisition counters; used by legacy host mode and new hybrid mode |
 
 Times and durations use milliseconds on the device timebase. For one foot, cycle = contact to next contact; stance = contact to lift-off; swing = lift-off to next contact. IMU results use estimated heel strikes as contacts. Status lines (`#...`) describe configuration, calibration, motor state, and recording/diagnostic information.
 
-After the relevant calibration succeeds, detected IMU events produce `G` records and accepted complete cycles produce `P` records. FSR results in `HF` are valid only when its calibration-valid flag is set; durations start at zero and update after a valid complete cycle.
+After the relevant calibration succeeds, detected IMU events produce `G` records and accepted complete cycles produce `P` records. FSR results in `F` (`HF` for legacy host mode) are valid only when its calibration-valid flag is set; durations start at zero and update after a valid complete cycle.
 
 During stillness, raw sensor recording continues, normally without new IMU events or cycles. FSR contact states can remain active while standing; durations remain zero or retain the previous completed cycle. Standing for 30 s does not itself create a 30 s stance record. Movement or noise can still trigger detections, even with a stationary activity label.
 
-Older recordings follow their firmware's output format: IMU segments contain raw/corrected samples and may include `G`/`P`; FSR bench logs contain four-channel ADC text. PC-derived results are only in `session.log` for the current `merged` build; older on-board results can also appear in raw or segmented logs.
+Older recordings follow their firmware's output format: IMU segments contain raw/corrected samples and may include `G`/`P`; FSR bench logs contain four-channel ADC text. The previous MCU-only `merged` identifies `processing=firmware,protocol=gait1`; B/G/P and the extended F results originate on the board and appear in both logs. Legacy raw1 recordings identify `processing=host`; only their session.log contains PC-derived HF/B/G/P. Logical FSR order is heel/medial/lateral/toe per foot; current MVPdemo maps it to physical ADC3/1/2/0/4/5/6/7. Older recordings retain their original ordering.
+
+
+## Dual-mode recordings (gait2)
+
+Current `MVPdemo` starts Standalone and transmits nothing until PC mode is requested.
+The new header is `processing=hybrid,protocol=gait2`. MCU B/G/P and extended F records
+remain the LCD's authoritative results. In PC mode, existing PC algorithms also run
+on received raw S/F data using MCU calibration snapshots. Their outputs are **HB**
+(corrected gyro), **HG** (IMU events), **HP** (IMU durations), and **HF** (FSR results).
+These are separate optional PC curves and appear only in `session.log`. Raw serial
+contains device output only; do not count PC-derived records as additional measurements.
+
+Switching modes preserves on-board calibration and session statistics. Reconnection
+starts PC analysis from current samples and snapshots, not from stored offline history.
+The MCU does not buffer raw offline recordings. A PC analysis window can therefore
+cover less time than the ongoing LCD session. Firmware gait1 and older raw1 recordings
+keep their original meanings described above.

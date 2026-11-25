@@ -15,6 +15,10 @@ PLOTS = {
     "FSR contact": (("contact_L", "contact_R"), "0 = off / 1 = contact"),
     "FSR durations": (("cycle_L", "stance_L", "swing_L", "cycle_R", "stance_R", "swing_R"), "ms"),
     "IMU gait durations": (("imu_cycle", "imu_stance", "imu_swing"), "ms"),
+    "PC corrected gyro": (("pc_bx", "pc_by", "pc_bz"), "deg/s"),
+    "PC IMU gait durations": (("pc_imu_cycle", "pc_imu_stance", "pc_imu_swing"), "ms"),
+    "PC FSR contact": (("pc_contact_L", "pc_contact_R"), "0 = off / 1 = contact"),
+    "PC FSR durations": (("pc_cycle_L", "pc_stance_L", "pc_swing_L", "pc_cycle_R", "pc_stance_R", "pc_swing_R"), "ms"),
 }
 
 
@@ -40,6 +44,7 @@ class DataModel:
         self.last_seq, self.last_time = {}, {}
         self.skipped = self.dropped = 0
         self.imu_dropped = 0
+        self.tx_dropped = 0
         self.processing = 'firmware'
 
     def add(self, key, t, value):
@@ -88,7 +93,9 @@ class DataModel:
             elif kind == "#E":
                 self.counts["errors"] += 1
             elif kind == '#D':
-                self.imu_dropped = int(key_values(line)['imu_dropped'])
+                config = key_values(line)
+                self.imu_dropped = int(config['imu_dropped'])
+                self.tx_dropped = int(config.get('tx_dropped', 0))
             elif kind == "S":
                 if len(fields) != 11:
                     raise ValueError("S field count")
@@ -98,13 +105,13 @@ class DataModel:
                 for key, value in zip(("ax", "ay", "az", "gx", "gy", "gz"), values):
                     scale = self.acc_scale if key.startswith("a") else self.gyro_scale
                     self.add(key, t, value * scale if value is not None else math.nan)
-            elif kind == "B":
+            elif kind in ("B", "HB"):
                 if len(fields) != 8:
                     raise ValueError("B field count")
                 t = int(fields[2])
                 values = [int(x) / 1000 for x in fields[3:6]] if fields[6] == "1" else [math.nan] * 3
                 for key, value in zip(("bx", "by", "bz"), values):
-                    self.add(key, t, value)
+                    self.add("pc_"+key if kind == "HB" else key, t, value)
             elif kind in ("F", "HF"):
                 if len(fields) not in (13, 18, 22):
                     raise ValueError("F field count")
@@ -124,15 +131,16 @@ class DataModel:
                     return True
                 keys = ("contact_L", "contact_R", "cycle_L", "stance_L", "swing_L", "cycle_R", "stance_R", "swing_R")
                 for key, value in zip(keys, tail[1:9]):
-                    self.add(key, t, value if tail[0] else math.nan)
-                self.skipped, self.dropped = tail[-2:]
-            elif kind == "P":
+                    pc_result = kind == 'HF' and self.processing == 'hybrid'
+                    self.add('pc_'+key if pc_result else key, t, value if tail[0] else math.nan)
+                if kind == 'F': self.skipped, self.dropped = tail[-2:]
+            elif kind in ("P", "HP"):
                 if len(fields) != 5:
                     raise ValueError("P field count")
                 t = int(fields[1])
                 for key, value in zip(("imu_cycle", "imu_stance", "imu_swing"), fields[2:]):
-                    self.add(key, t, int(value))
-            elif kind not in ("G", "#K", "#C", "#F", "#R", "#HOST"):
+                    self.add("pc_"+key if kind == "HP" else key, t, int(value))
+            elif kind not in ("G", "HG", "#HK", "#HFC", "#MODE", "#K", "#C", "#F", "#R", "#HOST"):
                 return False
             return True
         except (ValueError, KeyError, IndexError):

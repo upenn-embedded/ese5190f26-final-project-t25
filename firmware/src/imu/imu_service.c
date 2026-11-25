@@ -75,7 +75,7 @@ void log_raw_sample(const imu_frame_t *frame)
     for (i = 0; i < 6U; ++i) {
         log_character(',');
         if (frame->io_error == IO_OK)
-            log_int32(i < 3U ? frame->accel_raw[i] : frame->gyro_raw[i - 3U]);
+            log_int16(i < 3U ? frame->accel_raw[i] : frame->gyro_raw[i - 3U]);
     }
     log_character(','); log_character(frame->io_error == IO_OK ? '1' : '0');
     log_send_line();
@@ -100,7 +100,7 @@ void log_imu_error(imu_error_t error)
     log_send_line();
 }
 
-static void log_imu_configuration(void)
+void imu_log_configuration(void)
 {
     log_begin_line(); LOG_TEXT("#C,ODR=104,A=8g,G=1000dps,fifo=stream,period_us="); log_uint32(IMU_SAMPLE_PERIOD_US);
     LOG_TEXT(",warmup_ms="); log_uint32(IMU_WARMUP_MS);
@@ -167,7 +167,7 @@ bool imu_service(imu_frame_t *frame)
         last_data_ms = configured_at_ms;
         fifo_state_clear();
         sensor_running = true;
-        log_imu_configuration();
+        imu_log_configuration();
     }
 
     if (words_left == 0U) {

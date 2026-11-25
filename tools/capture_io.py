@@ -9,6 +9,7 @@ import time
 import serial
 from capture_data import MODES
 from host_processing import HostProcessor
+from companion_processing import CompanionProcessor
 
 
 class CaptureWorker(threading.Thread):
@@ -25,6 +26,13 @@ class CaptureWorker(threading.Thread):
         self.session = None
         self.raw_file = None
         self.processor = None
+        self.companion = None
+        self.mode_supported = False
+        self.pc_requested = True
+        self.handshake_complete = False
+        self.mode_state = 'connecting'
+        self.last_link_tx = 0.0
+        self.last_receive = time.monotonic()
         self.rx_bytes_per_second = 0
         self.metadata = {}
         self.cached = {}
@@ -54,15 +62,24 @@ class CaptureWorker(threading.Thread):
             raise ValueError("Recording already active")
         if mode not in MODES or duration < 0:
             raise ValueError("Invalid capture mode or duration")
-        path = Path(folder).expanduser().resolve() / mode / datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
-        path.mkdir(parents=True)
+        parent = Path(folder).expanduser().resolve() / mode
+        stamp = datetime.now().strftime("run_%Y%m%d_%H%M%S_%f")
+        suffix = 0
+        while True:
+            path = parent / (stamp if suffix == 0 else f"{stamp}_{suffix}")
+            try:
+                path.mkdir(parents=True)
+                break
+            except FileExistsError:
+                # Windows wall-clock resolution can give consecutive runs the same timestamp.
+                suffix += 1
         self.record_path = path
         try:
             self.session = (path / "session.log").open("w", encoding="utf-8")
             self.raw_file = (path / 'raw_serial.log').open('w', encoding='utf-8')
             self.metadata = dict(port=self.port, baud=self.baud, mode=mode, duration_requested_s=duration,
                                  started_utc=datetime.now(timezone.utc).isoformat(), source="live_serial",
-                                 processing="host" if self.processor else "firmware", configuration=list(self.cached.values()))
+                                 processing="hybrid" if self.companion else "host" if self.processor else "firmware", configuration=list(self.cached.values()))
             for line in self.cached.values():
                 self.write_line(line)
             self.write_line(self.host_line("start", mode))
@@ -100,17 +117,52 @@ class CaptureWorker(threading.Thread):
         (path / "metadata.json").write_text(json.dumps(self.metadata, indent=2), encoding="utf-8")
         self.emit("stopped", path=str(path), mode=self.metadata["mode"], reason=reason)
 
+    def request_mode(self, pc):
+        if not pc:
+            self.stop_recording('standalone mode')
+            self.processor = self.companion = None
+        self.pc_requested = pc
+        self.handshake_complete = False if pc else self.handshake_complete
+        self.mode_state = 'connecting' if pc else 'offline'
+        if self.ser:
+            self.ser.write(b'p' if pc else b'l')
+            self.last_link_tx = time.monotonic()
+        self.emit('mode', mode=self.mode_state)
+
+    def service_link(self, now):
+        if not self.pc_requested or not self.ser: return
+        if self.handshake_complete and self.mode_supported and now-self.last_receive >= 2.5:
+            # A physical Offline selection is respected: h cannot turn TX back on.
+            self.request_mode(False)
+        elif now-self.last_link_tx >= .5:
+            if not self.handshake_complete: self.ser.write(b'p')
+            elif self.mode_supported: self.ser.write(b'h')
+            self.last_link_tx = now
+
     def receive_line(self, line):
+        if not line: return
+        self.last_receive = time.monotonic()
         if line.startswith('#C,GaitSense'):
-            self.processor = None
+            self.processor = self.companion = None
         initialize_host = line.startswith('#C,app=') and 'processing=host' in line.split(',')
-        if initialize_host:
-            self.processor = HostProcessor()
+        if line.startswith('#C,app='):
+            if self.processor is not None and not initialize_host:
+                # Also handle a firmware switch when its boot banner was missed.
+                self.cached.clear()
+            self.processor = HostProcessor() if initialize_host else None
+            self.companion = CompanionProcessor() if 'processing=hybrid' in line.split(',') else None
+            self.handshake_complete = True
+            self.mode_supported = 'protocol=gait2' in line.split(',')
+            self.pc_requested = True
+            self.mode_state = 'pc' if self.mode_supported else 'legacy'
+            self.emit('mode', mode=self.mode_state)
         self.publish_line(line, received=True)
         if initialize_host:
             self.publish_line('#C,host_algorithms=FSR1_GD3_GB2,derived=HF/B/G/P,source=host')
             self.publish_line(self.processor.imu_status())
             self.publish_line(self.processor.fsr_status())
+        if self.companion:
+            for derived in self.companion.feed(line): self.publish_line(derived)
         if self.processor:
             for derived in self.processor.feed(line):
                 self.publish_line(derived)
@@ -135,6 +187,7 @@ class CaptureWorker(threading.Thread):
         close_reason = "disconnected"
         try:
             self.ser = self.serial_factory(self.port, self.baud, timeout=.05, write_timeout=.5)
+            self.request_mode(True)
             self.ready.set()
             self.emit("connected", port=self.port, baud=self.baud)
             alive = True
@@ -154,6 +207,8 @@ class CaptureWorker(threading.Thread):
                             self.emit("error", message=f"Cannot start recording: {exc}")
                     elif action == "stop":
                         self.stop_recording()
+                    elif action == "mode":
+                        self.request_mode(args["pc"])
                     elif action == "send":
                         command = args["command"]
                         host_command = self.processor is not None and command in ('c', 'f', 'x')
@@ -173,6 +228,7 @@ class CaptureWorker(threading.Thread):
                 if len(pending) > 32768:
                     raise ValueError("No line endings received; check baud rate and firmware")
                 now = time.monotonic()
+                self.service_link(now)
                 if self.processor:
                     for line in self.processor.tick():
                         self.publish_line(line)
@@ -195,7 +251,7 @@ class CaptureWorker(threading.Thread):
                 self.emit("error", message=f"Error finalizing recording: {exc}")
             if self.ser:
                 try:
-                    self.ser.write(b"m")  # Stop motor on a controlled disconnect.
+                    self.ser.write(b"ml")  # Stop motor and explicitly restore standalone mode.
                 except (serial.SerialException, OSError):
                     pass
                 self.files_closed.set()

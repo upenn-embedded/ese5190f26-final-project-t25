@@ -1,6 +1,6 @@
 # Acquisition environments
 
-Default `merged` streams raw eight-FSR data at a target 100 Hz and LSM6DSO FIFO data at nominal 104 Hz, with Timer2 motor PWM and a shared Timer1 clock. Calibration and gait processing run in the [PC dashboard](dashboard.md), which documents raw1 packets and bandwidth. Sensor fusion is not included.
+Default `MVPdemo` samples eight FSRs at a target 100 Hz and LSM6DSO FIFO data at nominal 104 Hz, with Timer2 motor PWM and a shared Timer1 clock. Calibration, gait calculations and the LCD run on the MCU in both modes. Standalone (default) disables UART TX; PC mode streams data and enables existing PC analysis. See the [dashboard](dashboard.md) for switching and gait2 packets. Sensor fusion is not included.
 
 The earlier `sensors` environment retains MCU calibration/gait processing without motor control. The workflow and 22-field FSR format below describe this comparison build.
 
@@ -24,7 +24,7 @@ Use the corresponding UI calibration buttons. Select a mode and use Start/Stop t
 
 Both sensors continue acquisition during FSR calibration. FSR contact/duration fields are valid only when `cal_valid=1`. `f` resets FSR gait history. A floating input cannot be reliably diagnosed from baseline alone.
 
-For motor + FSR + IMU, build/upload with `-e merged` and use the dashboard. Its calibration buttons run PC algorithms and request motor OFF. Direct serial `1/2/3` select motor cue rates; `s/m` start/stop cues, `+/-` change duty, and `?` reports status. A serial `x` only stops the motor in this build; it cannot change PC calibration state. `#M` reports run state, cue period, on-time, and duty.
+For motor + FSR + IMU + LCD, build/upload with `-e MVPdemo` and use the dashboard. Calibration buttons command the MCU and stop the motor. In a serial monitor, send `p` and periodic `h` (less than 3 s apart) to enable PC-mode output; `l` returns to Standalone. Commands `1/2/3` select motor cue rates; `s/m` start/stop cues, `+/-` change duty, and `?` reports status. `x` aborts calibration and stops the motor. `#M` reports run state, cue period, on-time, and duty.
 
 ## Logs
 
@@ -42,4 +42,4 @@ FSR timestamps mark the start of a sequential ADC scan. IMU `t_ms` estimates FIF
 
 ## Validation
 
-`merged` and `sensors` compile successfully. Hardware testing remains pending: flash, calibrate both sensors, record at least 60 s with motor OFF and ON, and check both streams for gaps/errors. Compare IMU output with standalone results and measure actual timing, I2C voltage levels, and sensor response on the assembled board.
+`MVPdemo` and `sensors` compile successfully. The [motor video](../mvp/assets/video_vibration_motor.mp4) demonstrates rate changes with the LCD and IMU status active. Quantitative acquisition testing remains: calibrate both sensors, record at least 60 s with motor OFF and ON, and check both streams for gaps/errors. Compare IMU output with standalone results and measure sensor sampling timing, I2C voltage levels, and sensor response on the assembled board. Motor controls and direct perception have passed the revised MVP criteria; see [motor test](motor-test.md).

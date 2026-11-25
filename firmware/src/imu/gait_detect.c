@@ -20,12 +20,22 @@ static uint32_t cycle_start;
 static bool cycle_open;
 static uint32_t toe_off_t;
 static uint32_t last_interval;
+static gait_status_t status;
+
+void gait_reset(void)
+{
+    state = IDLE;
+    top_t = peak_t = spike_t = landing_start = 0;
+    top_gz = low_gz = peak_gz = spike_ay = 0;
+    cycle_start = toe_off_t = last_interval = 0;
+    cycle_open = false;
+}
 
 static void log_event(PGM_P kind, uint32_t t_ms, int16_t value, uint32_t detected_ms)
 {
     log_begin_line(); LOG_TEXT("G,"); log_text_p(kind);
     log_character(','); log_uint32(t_ms);
-    log_character(','); log_int32(value);
+    log_character(','); log_int16(value);
     log_character(','); log_uint32(detected_ms);
     log_send_line();
 }
@@ -89,14 +99,31 @@ void gait_process_frame(const imu_frame_t *frame)
         } else if (spike_ay > HEEL_THRESHOLD) {
             state = IDLE;
             log_event(PSTR("HS"), spike_t, spike_ay, t_ms);
+            ++status.heel_strikes;
             interval = spike_t - cycle_start;
-            if (cycle_open && interval <= MAX_CYCLE_MS && interval <= last_interval + last_interval / 2)
-                log_cycle(spike_t, interval, toe_off_t - cycle_start, spike_t - toe_off_t);
-            cycle_start = spike_t; cycle_open = true; last_interval = interval;
+            if (cycle_open) {
+                if (interval != 0U && interval <= MAX_CYCLE_MS
+                    && (last_interval == 0U || interval <= last_interval + last_interval / 2U)
+                    && (uint32_t)(toe_off_t - cycle_start) <= interval) {
+                    ++status.cycles;
+                    status.cycle_ms = (uint16_t)interval;
+                    status.stance_ms = (uint16_t)(toe_off_t - cycle_start);
+                    log_cycle(spike_t, interval, toe_off_t - cycle_start, spike_t - toe_off_t);
+                }
+                last_interval = interval;
+            }
+            cycle_start = spike_t; cycle_open = true;
         } else if (t_ms - landing_start > LANDING_TIMEOUT_MS) {
             state = IDLE;
             cycle_open = false;
+            ++status.missed;
         }
         break;
     }
+}
+
+const gait_status_t *gait_status(void)
+{
+    status.swing = state != IDLE;
+    return &status;
 }

@@ -13,6 +13,7 @@ typedef struct imu_frame {
 } imu_frame_t;
 
 void imu_initialize(void);
+void imu_log_configuration(void);
 bool imu_service(imu_frame_t *frame);
 void log_raw_sample(const imu_frame_t *frame);
 void log_imu_error(imu_error_t error);

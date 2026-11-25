@@ -92,8 +92,8 @@ class Dashboard:
         self.stats_token = None
         self.stats_time = time.monotonic()
         root.title("GaitSense | Capture dashboard")
-        root.geometry("1040x740")
-        root.minsize(920, 680)
+        root.geometry("1040x790")
+        root.minsize(920, 730)
         root.protocol("WM_DELETE_WINDOW", self.close)
         style = ttk.Style(root)
         style.theme_use("clam")
@@ -117,7 +117,16 @@ class Dashboard:
         self.baud_box.grid(row=0, column=3, padx=4)
         self.connect_button = ttk.Button(connection, text="Connect", command=self.toggle_connection)
         self.connect_button.grid(row=0, column=4, padx=8)
-        ttk.Label(connection, text="Merged firmware uses 250000 baud. Selecting another value does not reconfigure the board.").grid(row=1, column=0, columnspan=5, sticky="w", pady=(7, 0))
+        ttk.Label(connection, text="MVPdemo firmware uses 250000 baud. Selecting another value does not reconfigure the board.").grid(row=1, column=0, columnspan=5, sticky="w", pady=(7, 0))
+
+        modes = ttk.Frame(outer)
+        modes.pack(fill="x", pady=4)
+        self.pc_mode_button = ttk.Button(modes, text="PC mode", command=lambda: self.switch_mode(True))
+        self.pc_mode_button.pack(side="left", padx=4)
+        self.offline_mode_button = ttk.Button(modes, text="Standalone / LCD", command=lambda: self.switch_mode(False))
+        self.offline_mode_button.pack(side="left", padx=4)
+        self.device_mode = tk.StringVar(value="Connect to enter PC mode; the LCD also works offline.")
+        ttk.Label(modes, textvariable=self.device_mode).pack(side="left", padx=8)
 
         record = ttk.LabelFrame(outer, text="Recording", padding=10)
         record.pack(fill="x", pady=4)
@@ -165,7 +174,7 @@ class Dashboard:
                 button = ttk.Button(motor, text=label, command=lambda c=cmd: self.send(c))
                 button.grid(row=row, column=col, padx=2, pady=2, sticky="ew")
                 self.motor_buttons.append((button, cmd))
-        self.motor_status = tk.StringVar(value="Waiting for merged firmware")
+        self.motor_status = tk.StringVar(value="Waiting for MVPdemo firmware")
         ttk.Label(motor, textvariable=self.motor_status).grid(row=3, column=0, columnspan=3, sticky="w", pady=6)
 
         view = ttk.LabelFrame(outer, text="Live plots — open several windows; choose channels inside each", padding=10)
@@ -273,13 +282,20 @@ class Dashboard:
         threading.Thread(target=check, daemon=True).start()
         self.log("Checking saved log…")
 
+    def switch_mode(self, pc):
+        if self.worker:
+            self.worker.submit('mode', pc=pc)
+
     def update_controls(self):
         busy = bool(self.worker)
         self.connect_button.configure(text="Disconnect" if busy else "Connect", state="normal")
         self.port_box.configure(state="disabled" if busy else "readonly")
         self.baud_box.configure(state="disabled" if busy else "normal")
         self.refresh_button.configure(state="disabled" if busy else "normal")
-        active = self.connected
+        active = self.connected and (not self.worker or self.worker.mode_state not in ('offline','connecting'))
+        can_request = self.connected and self.worker and (self.worker.mode_supported or not self.worker.handshake_complete)
+        self.pc_mode_button.configure(state="normal" if can_request else "disabled")
+        self.offline_mode_button.configure(state="normal" if self.connected and self.worker and self.worker.mode_supported else "disabled")
         self.start_button.configure(state="normal" if active and not self.recording and not self.start_pending else "disabled")
         self.stop_button.configure(state="normal" if active and (self.recording or self.start_pending) else "disabled")
         self.mode_box.configure(state="disabled" if self.recording or self.start_pending else "readonly")
@@ -317,6 +333,12 @@ class Dashboard:
                     self.capture_status.set("Saved: " + payload["path"])
                     self.log("Recording ended: " + payload["reason"])
                     self.check_recording(Path(payload["path"]))
+                elif kind == "mode":
+                    labels = {'pc':'PC mode — MCU LCD + existing PC analysis',
+                              'offline':'Standalone — LCD active, UART output off',
+                              'connecting':'Requesting PC mode...', 'legacy':'Legacy firmware stream'}
+                    self.device_mode.set(labels[payload['mode']])
+                    if payload['mode'] == 'offline': self.model.clear()
                 elif kind == "status":
                     self.log(payload["line"])
                 elif kind == "error":
@@ -326,6 +348,7 @@ class Dashboard:
                     self.connected = self.recording = self.start_pending = False
                     self.worker = None
                     self.model.clear()
+                    self.device_mode.set("Disconnected — device returns to standalone mode.")
                     self.log("Disconnected.")
         while True:
             try:
@@ -348,6 +371,7 @@ class Dashboard:
         worker = self.worker
         current = dict(self.model.counts, fsr_missed=self.model.skipped,
                        fsr_dropped=self.model.dropped, imu_dropped=self.model.imu_dropped,
+                       tx_dropped=self.model.tx_dropped,
                        preview_skipped=worker.preview_dropped if worker else 0)
         now = time.monotonic()
         token = (id(worker), self.connected, self.model.generation)
@@ -367,7 +391,7 @@ class Dashboard:
         self.stats.set(f"{self.model.app} | last {elapsed:.1f}s | IMU {delta['S']/elapsed:.1f}/s | FSR {delta['F']/elapsed:.1f}/s | "
                        f"seq gaps {delta['seq_gaps']} | errors {delta['errors']} | malformed {delta['malformed']} | "
                        f"FSR missed {delta['fsr_missed']} | FSR dropped {delta['fsr_dropped']} | "
-                       f"IMU dropped {delta['imu_dropped']} | preview skipped {delta['preview_skipped']} | "
+                       f"IMU dropped {delta['imu_dropped']} | TX rejected {delta['tx_dropped']} | preview skipped {delta['preview_skipped']} | "
                        f"RX {rate/1000:.1f} kB/s ({utilization:.0f}% of link)")
 
     def close(self):

@@ -7,6 +7,8 @@ static volatile uint8_t tx_head, tx_tail;
 static uint8_t tx[256];
 static char line[160];
 static uint8_t line_len;
+static uint32_t dropped_lines;
+static bool output_enabled = true;
 
 ISR(USART0_UDRE_vect)
 {
@@ -26,18 +28,38 @@ void uart_log_initialize(void)
     UBRR0H = 0;
     UBRR0L = 3U;
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
-    UCSR0B = (1 << TXEN0) | (1 << RXEN0); /* Single-byte c/x commands, main-loop RX. */
+    UCSR0B = (1 << RXEN0);
+#ifdef GAITSENSE_DUAL_MODE
+    log_set_enabled(false);
+#else
+    log_set_enabled(true);
+#endif
 }
+
+void log_set_enabled(bool enabled)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        UCSR0B &= (uint8_t)~((1 << UDRIE0) | (1 << TXEN0));
+        tx_head = tx_tail = 0;
+        line_len = 0;
+        output_enabled = enabled;
+        if (enabled) UCSR0B |= (1 << TXEN0);
+    }
+}
+
+bool log_is_enabled(void) { return output_enabled; }
 
 void log_begin_line(void) { line_len = 0; }
 
 void log_character(char c)
 {
+    if (!output_enabled) return;
     if (line_len < sizeof(line)) line[line_len++] = c;
 }
 
 void log_text_p(PGM_P p)
 {
+    if (!output_enabled) return;
     char c;
     while ((c = (char)pgm_read_byte(p++)) != '\0')
     {
@@ -45,8 +67,29 @@ void log_text_p(PGM_P p)
     }
 }
 
+void log_uint16(uint16_t n)
+{
+    if (!output_enabled) return;
+    char digits[5];
+    uint8_t count = 0;
+    do { digits[count++] = (char)('0' + n % 10U); n /= 10U; } while (n);
+    while (count) log_character(digits[--count]);
+}
+
+void log_int16(int16_t n)
+{
+    if (!output_enabled) return;
+    uint16_t magnitude = (uint16_t)n;
+    if (n < 0) {
+        log_character('-');
+        magnitude = (uint16_t)(0U - magnitude);
+    }
+    log_uint16(magnitude);
+}
+
 void log_uint32(uint32_t n)
 {
+    if (!output_enabled) return;
     char digits[10];
     uint8_t count = 0;
     do { digits[count++] = (char)('0' + n % 10U); n /= 10U; } while (n);
@@ -55,6 +98,7 @@ void log_uint32(uint32_t n)
 
 void log_int32(int32_t n)
 {
+    if (!output_enabled) return;
     if (n < 0) {
         log_character('-');
         log_uint32(0UL - (uint32_t)n);
@@ -63,6 +107,7 @@ void log_int32(int32_t n)
 
 void log_hex_byte(uint8_t n)
 {
+    if (!output_enabled) return;
     uint8_t hi = n >> 4, lo = n & 0x0F;
     LOG_TEXT("0x");
     log_character((char)(hi < 10 ? '0' + hi : 'A' + hi - 10));
@@ -71,10 +116,11 @@ void log_hex_byte(uint8_t n)
 
 bool log_send_line(void)
 {
+    if (!output_enabled) return true; /* Intentional suppression, not transport loss. */
     uint8_t head = tx_head, i;
-    if (line_len > sizeof(line) - 2U) return false;
+    if (line_len > sizeof(line) - 2U) { ++dropped_lines; return false; }
     log_character('\r'); log_character('\n');
-    if ((uint8_t)(tx_tail - head - 1U) < line_len) return false;
+    if ((uint8_t)(tx_tail - head - 1U) < line_len) { ++dropped_lines; return false; }
     for (i = 0; i < line_len; ++i) tx[head++] = (uint8_t)line[i];
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
         tx_head = head;
@@ -82,6 +128,8 @@ bool log_send_line(void)
     }
     return true;
 }
+
+uint32_t log_dropped_lines(void) { return dropped_lines; }
 
 uint8_t log_tx_free(void)
 {
