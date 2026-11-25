@@ -17,10 +17,10 @@
 
 | Location | Contents |
 | --- | --- |
-| [`firmware/`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
-| [`hardware/`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/hardware/README.md) | FSR and motor circuit diagrams and enclosure CAD sources/exports |
-| [`docs/resource-map.md`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
-| [`data/`](data/) | Recordings grouped by mode; copied Sprint 2 evidence and new UI captures |
+| [firmware/](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/README.md) | PlatformIO bare-metal C source, drivers, and shared headers |
+| [hardware/](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/hardware/README.md) | FSR and motor circuit diagrams and enclosure CAD sources/exports |
+| [docs/resource-map.md](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/docs/resource-map.md) | Pin/peripheral assignments and pending integration decisions |
+| [data/](data/) | Recordings grouped by mode; copied Sprint 2 evidence and new UI captures |
 | `sprint1/evidence/` | Original Sprint 1 hardware logs |
 | `sprint1/assets/` | Sprint 1 plots and presentation images |
 | `images/` | Proposal diagrams and reference images |
@@ -167,13 +167,13 @@ Handle UART commands and calibration state → poll the IMU → correct the bias
 
 | Module | Role |
 | --- | --- |
-| [`board`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/board.c) | Set the clock prescaler, initialize peripherals in order, and enable interrupts |
-| [`timebase`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/timebase.c) | Generate a 1 ms timebase with Timer1 |
-| [`uart_log`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/uart_log.c) | Use an interrupt-driven transmit queue; enqueue whole lines and drop a line if the queue is full, without blocking the main loop |
-| [`twi0`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/twi0.c) | Run I²C transactions with a 5 ms timeout and recover a stuck bus |
-| [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c) | Identify the sensor, perform a soft reset, verify register writes by reading them back, and read all six axes in a 12-byte burst |
-| [`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c) | Poll for data readiness, publish complete frames with sequence numbers and timestamps, and retry configuration every 1 s after an error |
-| [`calibration`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/calibration.c) | Run stationary gyro-bias calibration, started by UART command `c`, and apply the correction to each frame |
+| [board](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/board.c) | Set the clock prescaler, initialize peripherals in order, and enable interrupts |
+| [timebase](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/timebase.c) | Generate a 1 ms timebase with Timer1 |
+| [uart_log](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/uart_log.c) | Use an interrupt-driven transmit queue; enqueue whole lines and drop a line if the queue is full, without blocking the main loop |
+| [twi0](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/twi0.c) | Run I²C transactions with a 5 ms timeout and recover a stuck bus |
+| [lsm6dso](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c) | Identify the sensor, perform a soft reset, verify register writes by reading them back, and read all six axes in a 12-byte burst |
+| [imu_service](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c) | Poll for data readiness, publish complete frames with sequence numbers and timestamps, and retry configuration every 1 s after an error |
+| [calibration](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/calibration.c) | Run stationary gyro-bias calibration, started by UART command `c`, and apply the correction to each frame |
 
 Calibration starts with 3 s to settle (`SETTLE`), followed by 5 s of sampling (`COLLECT`). The mean of each gyro axis becomes its bias, and the state changes to `READY`. Calibration fails if any sample on any axis exceeds ±171 LSB (about 3 °/s), or if consecutive samples are more than 20 ms apart. A failed run produces no bias estimate and does not retry automatically.
 
@@ -323,8 +323,8 @@ In Sprint 1 the IMU firmware (v0.4.0) logged raw samples on the bench. The stand
 
 | Change | Detail |
 | --- | --- |
-| Acquisition ([`imu_service`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c), [`lsm6dso`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c)) | The sensor FIFO is read in stream mode instead of polling for data readiness. Ranges were widened from ±4 g and ±500 °/s to ±8 g and ±1000 °/s. The rate is still 104 Hz |
-| Gait detection ([`gait_detect`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c)) | A state machine processes each frame as it arrives, using integer arithmetic on raw `gz` (shank flexion rate) and `ay` (impact axis) |
+| Acquisition ([imu_service](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/imu_service.c), [lsm6dso](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/drivers/lsm6dso.c)) | The sensor FIFO is read in stream mode instead of polling for data readiness. Ranges were widened from ±4 g and ±500 °/s to ±8 g and ±1000 °/s. The rate is still 104 Hz |
+| Gait detection ([gait_detect](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/imu/gait_detect.c)) | A state machine processes each frame as it arrives, using integer arithmetic on raw `gz` (shank flexion rate) and `ay` (impact axis) |
 | Output | `G` lines report toe-off, mid-swing peak, and heel strike. `P` lines report cycle, stance, and swing durations |
 | Capture tools ([original CLI](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/2d95a6e/tools/gs_capture.py), [checker](tools/check_capture.py)) | The original PC script recorded timed, labeled segments and checked sample rate, sequence continuity, clipping, and calibration quality. It has since been replaced by the UI described below |
 
@@ -403,9 +403,9 @@ In the hardware test the reported cycles ranged from 1436 to 1573 ms, with a sta
 
 #### FSR front end: bring-up with real sensors
 
-The GHF-10 sensors arrived this week. The left insole's four channels (heel, medial forefoot, lateral forefoot, big toe) were wired on a breadboard to PC0–PC3 with the Sprint 1 divider: FSR from 5 V to the ADC node, 68 kΩ to ground, 100 nF to ground. They were read with the `fsr_bringup` build ([`main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/main.c)).
+The GHF-10 sensors arrived this week. The left insole's four channels (heel, medial forefoot, lateral forefoot, big toe) were wired on a breadboard to PC0–PC3 with the Sprint 1 divider: FSR from 5 V to the ADC node, 68 kΩ to ground, 100 nF to ground. They were read with the `fsr_bringup` build ([main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/main.c)).
 
-The original bring-up report noted replacing `avrdude.exe` with `avrdude` for Windows/macOS compatibility. The current [`platformio.ini`](platformio.ini) uses the Windows-specific `avrdude.exe` command; cross-platform upload support needs rechecking.
+The original bring-up report noted replacing `avrdude.exe` with `avrdude` for Windows/macOS compatibility. The current [platformio.ini](platformio.ini) uses the Windows-specific `avrdude.exe` command; cross-platform upload support needs rechecking.
 
 | Test | Procedure | Result | Log |
 | --- | --- | --- | --- |
@@ -435,7 +435,7 @@ Observations from these recordings:
 
 #### FSR gait module
 
-[`fsr.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr.c) ([interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/fsr.h)) reads eight FSRs, four per insole. Each foot is ordered heel, medial forefoot, lateral forefoot, big toe. Left foot: ADC0–3 (PC0–PC3). Right foot: ADC4–7 (PC4, PC5, PE2, PE3). The interface has three functions: `fsr_init()`, `fsr_calibrate()`, and `fsr_update()`, which is called every 10 ms. The standalone test application is [`fsr_main.c`](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr_main.c), in the `fsr_gait` environment.
+[fsr.c](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr.c) ([interface](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/include/fsr.h)) reads eight FSRs, four per insole. Each foot is ordered heel, medial forefoot, lateral forefoot, big toe. Left foot: ADC0–3 (PC0–PC3). Right foot: ADC4–7 (PC4, PC5, PE2, PE3). The interface has three functions: `fsr_init()`, `fsr_calibrate()`, and `fsr_update()`, which is called every 10 ms. The standalone test application is [fsr_main.c](https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware/src/fsr_main.c), in the `fsr_gait` environment.
 
 | Function | Method |
 | --- | --- |
@@ -475,7 +475,7 @@ PE2 and PE3 also connect to the board's QTouch pads through 100 kΩ resistors (u
 
 #### UI and data capture improvements
 
-The [`merged` build](firmware/src/merged_main.c) acquires eight FSR ADC channels and IMU data on a shared timebase, sends raw samples at 250000 baud, and controls the motor. Calibration and gait calculations run on the [PC](tools/host_processing.py). The [UI](tools/gs_dashboard.py) adds serial-port/baud selection, calibration and motor controls, multiple live plots, manually selected activity labels, and duration-based automatic recording stop. Start/Stop controls file saving while connected preview continues ([usage](docs/dashboard.md)).
+The [merged build](firmware/src/merged_main.c) acquires eight FSR ADC channels and IMU data on a shared timebase, sends raw samples at 250000 baud, and controls the motor. Calibration and gait calculations run on the [PC](tools/host_processing.py). The [UI](tools/gs_dashboard.py) adds serial-port/baud selection, calibration and motor controls, multiple live plots, manually selected activity labels, and duration-based automatic recording stop. Start/Stop controls file saving while connected preview continues ([usage](docs/dashboard.md)).
 
 The default save location follows the repository: `data/<mode>/run_<timestamp>/`. `raw_serial.log` stores received data; `session.log` also stores corrected gyro data, IMU events (`G`) and durations (`P`), and FSR contact states/per-foot durations (`HF`). During stillness, samples continue but normally no new IMU cycles appear; FSR durations stay at zero or retain the last completed cycle. Modes cover slow/normal/fast walking, stairs up/down, stationary before/after walking, single-leg stance, presses, calibration, and free activity. File meanings and validity rules are in the [data guide](docs/data.md).
 
@@ -541,7 +541,7 @@ Assignments and time estimates are provisional.
 
 ## MVP Demo
 
-**Summary.** This week the IMU, the FSR insole, and the TFT display were combined into one firmware build ([`mvp/firmware/`](mvp/firmware/)). The left foot works end to end: the board samples the insole and the shank-mounted IMU, calibrates both, detects gait events, shows the results on the TFT, and streams timestamped records to the PC. The right insole, the wearable power supply, and the enclosure are not finished.
+**Summary.** This week the IMU, the FSR insole, and the TFT display were combined into one firmware build ([mvp/firmware/](mvp/firmware/)). The left foot works end to end: the board samples the insole and the shank-mounted IMU, calibrates both, detects gait events, shows the results on the TFT, and streams timestamped records to the PC. The right insole, the wearable power supply, and the enclosure are not finished.
 
 | Subsystem | MVP status |
 | --- | --- |
@@ -559,9 +559,7 @@ Assignments and time estimates are provisional.
 
 ![GaitSense MVP block diagram](mvp/assets/block_diagram.png)
 
-*Solid blocks work in the MVP; dashed blocks are planned. Diagram source: [`block_diagram.dot`](mvp/assets/block_diagram.dot), editable in [Graphviz Online](https://dreampuf.github.io/GraphvizOnline).*
-
-![Left insole with four FSRs](mvp/assets/left_insole.jpg)
+*Solid blocks work in the MVP; dashed blocks are planned. Diagram source: [block_diagram.dot](mvp/assets/block_diagram.dot), editable in [Graphviz Online](https://dreampuf.github.io/GraphvizOnline).*
 
 - **FSR front end.** Each GHF-10 forms a divider with a fixed 68 kΩ resistor, and a 100 nF capacitor at each ADC node filters the signal. The node voltage rises with force and is read by the 10-bit ADC against AVcc (5 V). The sensors are taped to the insole with Kapton tape; the leads run along the insole edge and leave at the heel.
 - **IMU.** The LSM6DSO sits on an elastic strap just above the left ankle and is read over TWI1 (PE0 SDA, PE1 SCL, 100 kHz). Moving it off TWI0 freed PC4/PC5, so all eight ADC inputs are available for FSRs: ADC0–3 for the left insole, ADC4–7 for the right.
@@ -572,11 +570,24 @@ Assignments and time estimates are provisional.
 
 Full pin table: [resource map](docs/resource-map.md).
 
+<img src="mvp/assets/system_overview.jpg" width="520" alt="The three parts of the MVP on the bench: the main unit, the IMU on its elastic strap, and the left insole with four FSRs">
+
+*The three parts of the MVP: the main unit (Xplained Mini, TFT and two buttons on one perfboard), the LSM6DSO on its elastic strap, and the left insole with four FSRs.*
+
+| | |
+| :---: | :---: |
+| <img src="mvp/assets/left_insole.jpg" width="250" alt="Left insole with four FSRs"> | <img src="mvp/assets/fsr_channel_circuit.png" width="380" alt="One FSR channel: the sensor and a 68 kΩ resistor form a divider between 5 V and ground, with 100 nF at the ADC node"> |
+| Left insole with four FSRs | One FSR channel; all four are the same |
+| <img src="sprint2/assets/imu_mounting_and_axes.jpg" width="400" alt="IMU on an elastic strap above the left ankle, and the breakout with its printed axis marking"> | <img src="mvp/assets/display_and_buttons.jpg" width="330" alt="The TFT showing the Sensor page, with the two buttons below it on the perfboard"> |
+| IMU as worn (left) and the breakout with its printed axes (right) | TFT and the two buttons on the main unit |
+
 ### 2. Firmware
 
-The MVP is an MPLAB X (XC8) project, [`GaitSenseV4.X`](mvp/firmware/GaitSenseV4.X/). Everything runs on the board; the PC only records and plots.
+The MVP is an MPLAB X (XC8) project, [GaitSenseV4.X](mvp/firmware/GaitSenseV4.X/). Everything runs on the board; the PC only records and plots.
 
-**Main loop.** [`main.c`](mvp/firmware/main.c) is a cooperative loop with no blocking delays. Each pass does the following, and each step returns quickly if it has nothing to do:
+#### Application logic
+
+**Main loop.** [main.c](mvp/firmware/main.c) is a cooperative loop with no blocking delays. Each pass does the following, and each step returns quickly if it has nothing to do:
 
 1. **Serial commands.** `c` starts IMU gyro-bias calibration, `f` starts FSR zeroing, `x` aborts.
 2. **Buttons.** Debounced (30 ms); short and long presses (800 ms) are told apart and passed to the UI.
@@ -586,22 +597,30 @@ The MVP is an MPLAB X (XC8) project, [`GaitSenseV4.X`](mvp/firmware/GaitSenseV4.
 
 A 1 ms Timer1 tick timestamps everything, so FSR and IMU records can be aligned by `t_ms`.
 
+![One pass of the main loop](mvp/assets/fw_main_loop.png)
+
+*One pass of the main loop with the estimated time of each step (serial commands not shown).*
+
+![Data paths on the board](mvp/assets/fw_data_flow.png)
+
+*The IMU path and the force path.*
+
 **Modules.**
 
 | Module | Role |
 | --- | --- |
-| [`timebase.c`](mvp/firmware/timebase.c) | Timer1 compare interrupt, 1 ms clock |
-| [`uart_log.c`](mvp/firmware/uart_log.c) | Interrupt-driven UART transmit ring (255 bytes). Whole lines are queued; a line that does not fit is dropped and counted, so the main loop never waits |
-| [`twi.c`](mvp/firmware/twi.c), [`lsm6dso.c`](mvp/firmware/lsm6dso.c) | I²C on TWI1 with timeouts and bus recovery; LSM6DSO setup at 104 Hz, ±8 g, ±1000 °/s |
-| [`imu_service.c`](mvp/firmware/imu_service.c) | Reads the IMU FIFO in small batches, pairs gyro and accelerometer words into timestamped frames, and reconfigures the sensor after errors |
-| [`calibration.c`](mvp/firmware/calibration.c) | Gyro-bias calibration: 3 s settle, 5 s collect, fails if any axis moves more than 3 °/s |
-| [`gait_detect.c`](mvp/firmware/gait_detect.c) | IMU gait state machine (below) |
-| [`fsr.c`](mvp/firmware/fsr.c), [`fsr_service.c`](mvp/firmware/fsr_service.c) | FSR zeroing, contact detection, and per-foot durations (below) |
-| [`st7735.c`](mvp/firmware/st7735.c) | TFT driver with only two drawing calls, a small rectangle and one character, so no call takes long |
-| [`ui.c`](mvp/firmware/ui.c) | Four-page interface |
-| [`buttons.c`](mvp/firmware/buttons.c) | Debouncing and short/long press detection |
+| [timebase.c](mvp/firmware/timebase.c) | Timer1 compare interrupt, 1 ms clock |
+| [uart_log.c](mvp/firmware/uart_log.c) | Interrupt-driven UART transmit ring (255 bytes). Whole lines are queued; a line that does not fit is dropped and counted, so the main loop never waits |
+| [twi.c](mvp/firmware/twi.c), [lsm6dso.c](mvp/firmware/lsm6dso.c) | I²C on TWI1 with timeouts and bus recovery; LSM6DSO setup at 104 Hz, ±8 g, ±1000 °/s |
+| [imu_service.c](mvp/firmware/imu_service.c) | Reads the IMU FIFO in small batches, pairs gyro and accelerometer words into timestamped frames, and reconfigures the sensor after errors |
+| [calibration.c](mvp/firmware/calibration.c) | Gyro-bias calibration: 3 s settle, 5 s collect, fails if any axis moves more than 3 °/s |
+| [gait_detect.c](mvp/firmware/gait_detect.c) | IMU gait state machine (below) |
+| [fsr.c](mvp/firmware/fsr.c), [fsr_service.c](mvp/firmware/fsr_service.c) | FSR zeroing, contact detection, and per-foot durations (below) |
+| [st7735.c](mvp/firmware/st7735.c) | TFT driver with only two drawing calls, a small rectangle and one character, so no call takes long |
+| [ui.c](mvp/firmware/ui.c) | Four-page interface |
+| [buttons.c](mvp/firmware/buttons.c) | Debouncing and short/long press detection |
 
-**IMU gait detection** ([`gait_detect.c`](mvp/firmware/gait_detect.c)) uses the shank flexion rate `gz` and the impact axis `ay`:
+**IMU gait detection** ([gait_detect.c](mvp/firmware/gait_detect.c)) uses the shank flexion rate `gz` and the impact axis `ay`:
 
 | State | Leaves when | Reports |
 | --- | --- | --- |
@@ -611,13 +630,39 @@ A 1 ms Timer1 tick timestamps everything, so FSR and IMU records can be aligned 
 
 A cycle runs from one heel strike to the next and is split at the toe-off between them. Cycles are not reported across a missed heel strike, an interval over 5 s, or an interval more than 1.5 times the previous one. Events go out as `G` lines and cycles as `P` lines.
 
-**FSR contact detection** ([`fsr.c`](mvp/firmware/fsr.c)):
+![State machine of the IMU gait detector](mvp/assets/gait_state_machine.png)
+
+*The three states of the detector. The dashed line is a landing with no spike.*
+
+**How the rules were chosen.** The thresholds come from the Sprint 2 walking recordings at 60, 80 and 100 steps/min ([data and figures](#walking-data)). Even at the slowest rate, the mean swing peak (−199 °/s) and heel-strike spike (1.4 g) are two to three times the thresholds, so one pair serves all three rates. The rules were first written as a Python prototype under the MCU's limits (integers only, one sample at a time, no look-ahead), and the C port matched it record for record.
+
+![Shank flexion rate at the three cadences: straight passes and turns](mvp/assets/gait_fig1_passes.png)
+
+*Shank flexion rate at the three cadences: every forward swing of the leg gives one deep negative peak.*
+
+![One gait cycle at 80 steps/min with the three features the detector uses](mvp/assets/gait_fig2_cycle.png)
+
+*One gait cycle at 80 steps/min with the three features the detector uses.*
+
+![Mean stride at the three cadences with the detection thresholds](mvp/assets/gait_fig3_speeds.png)
+
+*Mean stride at the three cadences against the detection thresholds.*
+
+![Output of the detector prototype on 15 s of the 80 steps/min log](mvp/assets/gait_fig4_detected.png)
+
+*Detector output on 15 s of the 80 steps/min log. The `ay` bump before the first swing is ignored, and the soft last step is counted as missed.*
+
+**FSR contact detection** ([fsr.c](mvp/firmware/fsr.c)):
 
 - **Zeroing:** 100 samples over 1 s with the foot off the ground; the mean of each channel is its baseline. It fails if any baseline is above 100. Zeroing runs in the background, and gait updates start only after it succeeds.
 - **Load:** the ADC reading minus the baseline. This is linear for now and will be replaced by the measured load function.
 - **Contact:** any sensor at least 40 counts above baseline starts a contact. Lift-off is when every sensor is below 20, or the foot's total load falls under 1/4 of that step's peak. A change must hold for 3 samples (30 ms).
 - **Release tail:** after a lift-off, a new contact must rise 1/8 of the previous peak above the lowest swing load. This stops the FSR's slow release from starting false steps.
 - **Durations:** cycle, stance, and swing per foot.
+
+<img src="mvp/assets/fsr_contact_schematic.png" width="560" alt="Schematic of the total load during one step: contact is detected on the rise, and lift-off when the load falls to a quarter of the peak">
+
+*Schematic of one step: lift-off is declared at 1/4 of the peak, before the slow release tail ends.*
 
 Each `F` line carries the eight raw readings, the zeroing state, both contact states, and both feet's last cycle, stance, and swing.
 
@@ -628,43 +673,79 @@ The IMU and FSR detectors run independently on the board; combining them into on
 | Page | Shows | B short / long press |
 | --- | --- | --- |
 | Live | Stance or swing phase, strides, steps/min, last cycle, and stance share (IMU) | Start/stop statistics / reset |
-| Stats | Steps, cycles, mean cycle, mean stance share, missed landings | Start/stop statistics / reset |
+| Stats | Strides, cycles, mean cycle, mean stance share, missed landings | Start/stop statistics / reset |
 | Sensor | IMU calibration state and progress, sample rate, error count, live `gz` and `ay` | Start / abort gyro calibration |
 | FSR | Four readings per foot, contact state per foot, last cycle and stance share per foot | Start / abort FSR zeroing |
 
 The screen redraws only characters that changed. Live values are rechecked every 200 ms, and new events appear on the next pass.
 
+#### Critical drivers
+
+All drivers are polled, register-level code. Each has a timeout or does one small piece of work per call, so nothing blocks the main loop. The only interrupts are the 1 ms Timer1 tick and UART transmit.
+
+**I²C** ([twi.c](mvp/firmware/twi.c)). 100 kHz on TWI1 (`TWBR = 72`). Each step writes the control register, waits for `TWINT` and checks the status code. A transfer has a 5 ms deadline; on a timeout the peripheral is re-initialized. If the IMU holds SDA low after an MCU reset, the driver clocks SCL up to 9 times and sends a stop.
+
+![I²C read sequence with the expected status codes](mvp/assets/i2c_read_sequence.png)
+
+**IMU acquisition** ([imu_service.c](mvp/firmware/imu_service.c), [lsm6dso.c](mvp/firmware/lsm6dso.c)). The LSM6DSO batches gyro and accelerometer samples in its FIFO at 104 Hz, so no sample is lost or read twice when the loop is busy. Each 7-byte word has a tag with a 2-bit counter; a gyro word and an accelerometer word with the same counter make one frame. A call reads at most two words, and each frame is dated back by the measured sample period (9.707 ms). A 100 ms stall, a FIFO overflow or a counter mismatch gives an error frame, and the sensor is reconfigured after 1 s.
+
+![Pairing FIFO words into timestamped frames](mvp/assets/imu_fifo_frames.png)
+
+**ADC** ([adc.c](mvp/firmware/adc.c)). AVcc reference and a 125 kHz clock, about 0.1 ms per conversion. Each channel is converted twice and the first result is dropped, because the sampling capacitor still holds the previous channel's voltage.
+
 ### 3. Demo
 
-1. Zero the FSRs and calibrate the gyro with the foot off the ground (FSR and Sensor pages).
-2. Stand, then lift and set down the left foot: the FSR page shows the contact state and sensor readings change.
-3. Walk along a short path: the Live page shows stance/swing, steps/min, and cycle durations.
-4. Show the dashboard plotting the same session on the PC.
+1. **Power up and put it on.** Plug in USB, strap on the IMU and put on the insole. The Live page shows `IMU OK`.
+2. **Zero the FSRs.** FSR page, left foot off the ground, press B. After about 1 s the page shows `Ready`.
+3. **Calibrate the gyro.** Sensor page, press B and keep the shank still for 8 s, until the page shows `Ready` and the bias.
+4. **Press down while standing.** FSR page: load the heel, then the toes. The readings rise and the state switches between `L Down` and `L Up`.
+5. **Walk a straight line.** Live page: the phase switches between Stance and Swing, and the stride count, steps/min, last cycle and stance share update.
+6. **Read the summary.** The Stats page gives the stride count, mean cycle and mean stance share, and the dashboard plots the same session on the PC.
+
+Screens during calibration and walking:
+
+| | |
+| --- | --- |
+| ![Sensor page while collecting for gyro calibration](mvp/assets/screen_cal_collect.jpg) | ![Sensor page after calibration, showing the bias](mvp/assets/screen_cal_ready.jpg) |
+| Sensor page, collecting | Sensor page, calibration done |
+| ![Live page while walking](mvp/assets/screen_live.jpg) | ![Stats page after the walk](mvp/assets/screen_stats.jpg) |
+| Live page while walking | Stats page after the walk |
+
+Videos (no sound; click to open):
+
+| | |
+| --- | --- |
+| [![Video: gyro calibration, first attempt rejected, second succeeds](mvp/assets/video_gyro_calibration_retry.jpg)](mvp/assets/video_gyro_calibration_retry.mp4) | [![Video: walking with the Live page on screen](mvp/assets/video_walk_live_page.jpg)](mvp/assets/video_walk_live_page.mp4) |
+| Gyro calibration: the first attempt is rejected because the board moved, the second succeeds (27 s) | Walking with the Live page, then the Stats and Sensor pages (15 s) |
+| [![Video: FSR zeroing five times in a row](mvp/assets/video_fsr_zeroing_x5.jpg)](mvp/assets/video_fsr_zeroing_x5.mp4) | [![Video: gyro calibration five times in a row](mvp/assets/video_gyro_calibration_x5.jpg)](mvp/assets/video_gyro_calibration_x5.mp4) |
+| FSR zeroing five times in a row, about 1 s each (18 s). The R column is the right-foot inputs, which are not connected yet | Gyro calibration five times in a row, 8 s each, with the same bias every time (47 s) |
+| [![Video: every function still works after 33 minutes of continuous running](mvp/assets/video_run_33min.jpg)](mvp/assets/video_run_33min.mp4) | |
+| After 33 minutes of continuous running on USB power: the run timer goes from 32:21 to 33:22 while the gyro calibration, the FSR page and the Live page are exercised (63 s) | |
 
 ### 4. Software requirements (SRS)
 
-| ID | Status | Evidence / what remains |
-| --- | --- | --- |
-| SRS-01 Calibration | **Partial.** FSR zeroing (1 s) and gyro calibration (8 s) both finish well within 20 s; gait updates wait for FSR zeroing | Repeat five times and record the thresholds |
-| SRS-02 Event detection | **Not yet verified** | No video reference yet. IMU-only toe-off is 160–220 ms late; the FSR contact signal is meant to fix this |
-| SRS-03 Phase durations | **Partial.** Cycle, stance, and swing are calculated on the board; IMU cycles agree with a metronome within 16 ms | Error against video still to be measured |
-| SRS-04 Rhythmic cues | **Passed** in standalone testing (Sprint 1) | Add the motor to the MVP build and recheck |
-| SRS-05 TFT and controls | **Partial.** Four pages; live values rechecked every 200 ms; buttons control calibration, start/stop, and reset without restarting | Measure the actual update rate on hardware |
-| SRS-06 UART records | **Partial.** Timestamped `F`, `G`, and `P` records at 250000 baud; dropped lines are counted in each `F` line | 5-minute continuity test |
-| SRS-07 Flash logging | **Not started** | |
+| ID | Status | Completed for the MVP | Still open |
+| --- | --- | --- | --- |
+| SRS-01 Calibration | **Done** | FSR zeroing takes 1 s and gyro calibration 8 s (limit 20 s). Each was run five times in a row and succeeded every time ([FSR](mvp/assets/video_fsr_zeroing_x5.mp4), [gyro](mvp/assets/video_gyro_calibration_x5.mp4)), with the same gyro bias each time (0.54, −0.35, −0.22 °/s). Contact detection starts only after zeroing | |
+| SRS-02 Event detection | **Partly done** | Toe-off, mid-swing peak and heel strike are detected on the board in real time. On 160 cycles at 60, 80 and 100 steps/min, a heel strike was found for 190 of 198 swings (96%) and confirmed about 10 ms after the spike; 30 s of standing gave no events; the output is identical to the offline prototype | Precision and recall against video. Toe-off latency is 158–219 ms against the 150 ms limit; the FSR contact signal will shorten it |
+| SRS-03 Phase durations | **Partly done** | Cycle, stance and swing are computed on the board from the IMU and from the FSR insole. The mean IMU cycle is within 16 ms of the metronome at all three rates | Stance and swing error against video |
+| SRS-04 Rhythmic cues | **Done standalone** | Passed in standalone testing (Sprint 1) | Add the motor to the MVP build |
+| SRS-05 TFT and controls | **Mostly done** | Four pages; live values refresh every 200 ms (5 per second, 2 required). The buttons handle page changes, start/stop, reset and both calibrations without a restart: ten presses in a row behave correctly in the calibration videos | Cue-setting control, which needs the motor |
+| SRS-06 UART records | **Partly done** | Timestamped `F`, `G` and `P` records at 250000 baud with a dropped-line counter; the PC dashboard captures and plots them. A Sprint 2 capture ran 10.8 minutes with no missing or malformed line, and all 43 `G` and 10 `P` records of another capture matched the PC recomputation | Five-minute test with the MVP build |
+| SRS-07 Flash logging | **Not started** | | SPI Flash storage and retrieval |
 
 ### 5. Hardware requirements (HRS)
 
-| ID | Status | Evidence / what remains |
-| --- | --- | --- |
-| HRS-01 FSR channels | **Partial.** F1–F4 passed on the bench: unloaded readings 0, loaded means 495–591, no crosstalk | Repeat on the mounted insole; build the right insole |
-| HRS-02 IMU | **Partial.** Mounted, axes documented, walking data recorded | Final mount in the enclosure |
-| HRS-03 TFT and Flash on SPI | **Partial.** TFT works on SPI0 | Flash not connected |
-| HRS-04 Haptics | **Partial.** ERM cues felt at all rates | Recheck during sensing and display |
-| HRS-05 Supply limits | **Not verified** | Measure rails under combined load once the supply is chosen |
-| HRS-06 30 min on wearable supply | **Not started** | Power supply not built |
-| HRS-07 Main unit ≤ 250 g, secure | **Not started** | Enclosure not printed |
-| HRS-08 Leads and connectors | **Partial.** Left insole leads taped along the edge | Continuity check after a walking trial |
+| ID | Status | Completed for the MVP | Still open |
+| --- | --- | --- | --- |
+| HRS-01 FSR channels | **Done for the left insole** | Four GHF-10 sensors on the left insole, read independently on ADC0–3. Bench tests F1–F4 passed on all four: unloaded 0, loaded 495–591 counts, no crosstalk (separation 495–591; 5 required) | Repeat on the mounted insole; right insole |
+| HRS-02 IMU | **Done** | Strapped above the left ankle with documented, checked axes. Walking data at three speeds was read at 103 Hz with no missing frames | Final mount in the enclosure |
+| HRS-03 TFT and Flash on SPI | **TFT done** | The TFT works on SPI0 at 8 MHz with four pages | SPI Flash |
+| HRS-04 Haptics | **Partly done** | ERM cues felt at all three rates in standalone tests | Recheck during sensing and display |
+| HRS-05 Supply limits | **Partly done** | Runs from USB 5 V with all modules working and no I²C errors in the walking logs; a level shifter for the IMU is on order | Measure rails and bus levels under load |
+| HRS-06 30 min on wearable supply | **Done on USB power** | Ran 33 minutes on USB power without a reset; gyro calibration, the FSR readings and gait detection all still worked at the end ([video](mvp/assets/video_run_33min.mp4)) | Wearable supply |
+| HRS-07 Main unit ≤ 250 g, secure | **Partly done** | Main unit assembled on one perfboard; enclosure designed in CAD | Print, weigh, wear test |
+| HRS-08 Leads and connectors | **Partly done** | Insole leads taped along the edge, leaving at the heel | Continuity check after walking |
 
 ### 6. Remaining elements
 
@@ -675,7 +756,6 @@ The screen redraws only characters that changed. Live values are rechecked every
 - **FSR load function:** measure load against ADC reading (F5) and replace the linear load in `fsr.c`.
 - **Detector fusion:** use FSR contact to time toe-off and catch soft landings the IMU misses.
 - **Flash logging:** connect the SPI Flash and add record storage and retrieval.
-- **Dashboard:** already working for capture and plots.
 
 ### 7. Riskiest part remaining
 
