@@ -111,6 +111,9 @@ def check(path, scales=None):
     S, K, E, F, R, boots = [], [], [], [], [], 0
     fsr_rows, fsr_malformed = [], 0
     imu_drop_counts, tx_drop_counts = [], []
+    imu1_frames, imu1_drop_counts = [], []
+    imu1_expected = False
+    imu1_errors = 0
     lines = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -122,6 +125,20 @@ def check(path, scales=None):
                     lines.append(("S", S[-1]))
                 except ValueError:
                     pass
+            elif p[0] == "S1":
+                imu1_expected = True
+                try:
+                    if len(p) != 11 or p[10] != "1":
+                        raise ValueError("invalid IMU 1 sample")
+                    seq, sample_ms, *_ = map(int, p[1:10])
+                    imu1_frames.append((seq, sample_ms))
+                except ValueError:
+                    imu1_errors += 1
+            elif p[0] == "#E1":
+                imu1_expected = True
+                imu1_errors += 1
+            elif line.startswith("#C,imu_mux=") and "imu_channels=0:1" in p:
+                imu1_expected = True
             elif p[0] == "F":
                 try:
                     if len(p) not in (13, 18, 22):
@@ -144,6 +161,8 @@ def check(path, scales=None):
                     imu_drop_counts.append(int(kv['imu_dropped']))
                     if 'tx_dropped' in kv:
                         tx_drop_counts.append(int(kv['tx_dropped']))
+                    if 'imu1_dropped' in kv:
+                        imu1_drop_counts.append(int(kv['imu1_dropped']))
                 except (ValueError, KeyError):
                     E.append('Malformed transport status: '+line)
             elif p[0] == "#F":
@@ -153,6 +172,15 @@ def check(path, scales=None):
             elif line.startswith("#C,GaitSense"):
                 boots += 1
     print(f"==== {path}")
+    imu1_ok = True
+    if imu1_expected:
+        pairs = list(zip(imu1_frames, imu1_frames[1:]))
+        gaps = sum(b[0] != ((a[0] + 1) & 0xFFFFFFFF) for a, b in pairs)
+        delays = sum(((b[1] - a[1]) & 0xFFFFFFFF) > 30 for a, b in pairs)
+        drops = sum(b - a if b >= a else b for a, b in zip(imu1_drop_counts, imu1_drop_counts[1:]))
+        imu1_ok = len(imu1_frames) >= 2 and not (gaps or delays or drops or imu1_errors)
+        print(f"  IMU 1: {len(imu1_frames)} valid frames, {gaps} sequence gaps, "
+              f"{delays} long intervals, {imu1_errors} invalid frames/error reports, {drops} unsent records")
     if len(S) < 2:
         print("  not enough valid S frames to check")
         return None
@@ -200,7 +228,7 @@ def check(path, scales=None):
     if tx_drop_counts:
         print(f'  UART rejected line enqueues: {tx_rejected} between status snapshots; '
               f'{tx_drop_counts[-1]} cumulative from boot (overlaps FSR drops)')
-    ok = not (clipped or E or R or gaps or long_dt or scale_bad or imu_dropped or tx_rejected) and fsr_ok
+    ok = not (clipped or E or R or gaps or long_dt or scale_bad or imu_dropped or tx_rejected) and fsr_ok and imu1_ok
     print("  result: " + ("pass" if ok else "items to check, see above"))
     return {
         "ok": ok,

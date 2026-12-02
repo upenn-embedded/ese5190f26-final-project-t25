@@ -11,5 +11,7 @@ typedef enum {
 
 void twi_initialize(void);
 void twi_recover_bus_if_needed(void);
-imu_error_t twi_transfer_registers(uint8_t reg, uint8_t *data, uint8_t count, bool write);
+imu_error_t twi_transfer_registers(uint8_t address, uint8_t reg, uint8_t *data,
+                                   uint8_t count, bool write);
+imu_error_t twi_write_byte(uint8_t address, uint8_t value);
 #endif

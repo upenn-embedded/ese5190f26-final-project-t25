@@ -13,9 +13,9 @@ typedef struct gait_status {
     uint16_t stance_ms;    // 其中的支撑期
 } gait_status_t;
 
-void gait_reset(void);
+void gait_reset(uint8_t channel);
 void gait_log_configuration(void);                 // 输出检测参数 #C 和 G、P 行表头
-void gait_process_frame(const imu_frame_t *frame); // 喂一帧；确认到事件输出 G 行，周期完成输出 P 行
-const gait_status_t *gait_status(void);
+void gait_process_frame(uint8_t channel, const imu_frame_t *frame);
+const gait_status_t *gait_status(uint8_t channel);
 
 #endif

@@ -1,14 +1,15 @@
 # Capture dashboard
 
-Install dependencies, build/upload, and open from the repository root:
+Install dependencies and open from the repository root:
 
 ```powershell
 python -m pip install -r tools/requirements.txt
-pio run -e MVPdemo -t upload
 python tools/gs_dashboard.py
 ```
 
 Use Python 3.10+ with Tkinter. Close other serial monitors and connect at **250000 baud**.
+For dual IMU operation, flash `MVPdemo_dual_imu`. For a single directly connected IMU,
+use `MVPdemo`.
 
 ## Mode switching
 
@@ -32,9 +33,12 @@ bias and FSR baseline snapshots. No offline raw logs are stored or replayed.
 
 ## Calibration and recording
 
-Keep the IMU still and press **IMU: keep still** (`c`); wait about 8 s for READY.
+Keep the selected sensor still and press **Calibrate IMU 0** (`c`) or
+**Calibrate IMU 1** (`v`); wait about 8 s for READY. The MCU measures and stores
+each gyro bias. The dashboard sends a command and displays the MCU's result.
+IMU 1 calibration is enabled when the board reports dual IMU calibration support.
 Unload all eight FSRs and press **FSR: unload both feet** (`f`); wait about 1 s.
-The same operations are available on the LCD Sensor and FSR pages using B.
+The same operations are available on the LCD Sensor 0, Sensor 1, and FSR pages using B.
 Calibration stops motor cues. **Abort / motor off** (`x`) aborts calibration;
 **Motor OFF** (`m`) preserves calibration. Motor start/rate/duty changes are blocked
 while calibrating. MCU results, not PC results, drive the LCD.
@@ -60,6 +64,22 @@ The algorithms remain independent IMU/FSR estimates, not sensor fusion.
 FSR positions are left heel/medial/lateral/toe then right heel/medial/lateral/toe.
 Physical ADC mapping in `MVPdemo` is **3,1,2,0,4,5,6,7**. Values are ADC counts, not
 calibrated force. A floating unconnected sensor can cause zeroing failure.
+
+## Live dual IMU view
+
+Use the scrollbar or mouse wheel to move through the dashboard on a small screen.
+Connect at 250000 baud and select **Open both IMUs**. Use the **Show plots** checkboxes
+to choose which acceleration and angular velocity plots to display. Selected plots
+share the same time axis and resize to fill the window. **Open IMU + FSR** offers
+the same controls for the channel 0 IMU and both FSR plots.
+Preview starts on connection. The **IMU streams** row and the plot window show
+each port's receive status. Valid samples show **Receiving**. Sensor errors or one
+second without a valid sample change the affected port's status. The dropdown also
+offers individual raw, corrected gyro, and gait duration plots for each port.
+
+Live plots share a rolling device time axis. Small FIFO timestamp backsteps and
+configuration refreshes preserve the visible history. An invalid IMU sample or a
+pause in the data leaves a break in its trace.
 
 ## Saved records and transport
 
@@ -88,8 +108,10 @@ in `#FC,BASELINE`. Commands: `p` enters PC mode and requests snapshots; `h` rene
 an active PC connection; `l` returns to Standalone. A serial monitor must send
 periodic `h` (less than 3 s apart) to keep streaming. Heartbeats alone cannot enable TX.
 
-FSR sampling is 100 Hz, IMU nominally 104 Hz; MCU B output is decimated to about
-10 Hz, whereas PC HB can follow each received IMU frame. UART capacity at 250000
+FSR reports arrive at about 100 Hz. The dual-IMU build samples and processes the
+FSRs at 200 Hz on the MCU and reports every other sample to the PC. IMU sampling
+is nominally 104 Hz. MCU B output is about 10 Hz, while PC HB can follow each
+received IMU frame. UART capacity at 250000
 baud/8N1 is nominally 25000 bytes/s. Sampling/processing never wait for UART space.
 `TX rejected` counts failed enqueue attempts and overlaps FSR dropped output;
 `IMU dropped` counts skipped raw S output. Offline suppression does not increase

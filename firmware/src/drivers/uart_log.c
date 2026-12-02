@@ -3,12 +3,31 @@
 #include <util/atomic.h>
 #include "uart_log.h"
 
+#define RX_RING_SIZE 16U
+#define RX_RING_MASK (RX_RING_SIZE - 1U)
+
 static volatile uint8_t tx_head, tx_tail;
 static uint8_t tx[256];
+static volatile uint8_t rx_head, rx_tail;
+static volatile uint8_t rx[RX_RING_SIZE];
+static volatile uint16_t rx_dropped;
 static char line[160];
 static uint8_t line_len;
 static uint32_t dropped_lines;
 static bool output_enabled = true;
+
+ISR(USART0_RX_vect)
+{
+    uint8_t flags = UCSR0A;
+    uint8_t byte = UDR0; /* Read status before data to get this byte's error flags. */
+    uint8_t next = (uint8_t)((rx_head + 1U) & RX_RING_MASK);
+    if ((flags & ((1 << FE0) | (1 << DOR0))) || next == rx_tail) {
+        if (rx_dropped != UINT16_MAX) ++rx_dropped;
+        return;
+    }
+    rx[rx_head] = byte;
+    rx_head = next;
+}
 
 ISR(USART0_UDRE_vect)
 {
@@ -24,11 +43,13 @@ void uart_log_initialize(void)
 {
     PRR0 &= (uint8_t)~(1 << PRUSART0);
     UCSR0B = 0;
-    UCSR0A = 0; 
+    UCSR0A = 0;
     UBRR0H = 0;
     UBRR0L = 3U;
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
-    UCSR0B = (1 << RXEN0);
+    rx_head = rx_tail = 0;
+    rx_dropped = 0;
+    UCSR0B = (1 << RXEN0) | (1 << RXCIE0);
 #ifdef GAITSENSE_DUAL_MODE
     log_set_enabled(false);
 #else
@@ -151,8 +172,16 @@ void log_startup(uint8_t boot_clkpr)
 
 bool uart_read_command(uint8_t *command)
 {
-    uint8_t flags = UCSR0A; 
-    if (!(flags & (1 << RXC0))) return false;
-    *command = UDR0;
-    return (flags & ((1 << FE0) | (1 << DOR0))) == 0;
+    uint8_t tail = rx_tail;
+    if (tail == rx_head) return false;
+    *command = rx[tail];
+    rx_tail = (uint8_t)((tail + 1U) & RX_RING_MASK);
+    return true;
+}
+
+uint16_t uart_dropped_rx(void)
+{
+    uint16_t dropped;
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { dropped = rx_dropped; }
+    return dropped;
 }

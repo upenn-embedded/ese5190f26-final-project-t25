@@ -53,6 +53,17 @@ Older recordings follow their firmware's output format: IMU segments contain raw
 ## Dual-mode recordings (gait2)
 
 Current `MVPdemo` starts Standalone and transmits nothing until PC mode is requested.
+The `MVPdemo_dual_imu` configuration uses the same handshake and additionally
+reports `#C,imu_mux=0x70,imu_channels=0:1,imu1_cal_cmd=v`. Port 0 keeps the `S`
+format. Port 1 emits
+`S1,seq,t_ms,t_read_ms,ax,ay,az,gx,gy,gz,valid` with its own sequence and the same
+device clock. Both raw streams are saved to `raw_serial.log` and `session.log`.
+`#E1` reports port 1 errors and `imu1_dropped` in `#D` counts port 1 raw records
+skipped due to UART queue capacity. Each port has its own MCU calibration and
+gait detector. Port 1 uses `#K1`, `B1`, `G1`, and `P1`, with the same fields
+as the corresponding port 0 records. PC analysis of port 1 uses its MCU bias
+snapshot and produces `HB1`, `HG1`, and `HP1` in the session log.
+
 The new header is `processing=hybrid,protocol=gait2`. MCU B/G/P and extended F records
 remain the LCD's authoritative results. In PC mode, existing PC algorithms also run
 on received raw S/F data using MCU calibration snapshots. Their outputs are **HB**

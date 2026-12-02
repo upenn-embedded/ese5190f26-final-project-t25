@@ -21,13 +21,20 @@
 #define FSR_LEFT 0
 #define FSR_RIGHT 1
 
+#ifndef FSR_PERIOD_MS
+#define FSR_PERIOD_MS 10U
+#endif
+#if FSR_PERIOD_MS != 5U && FSR_PERIOD_MS != 10U
+#error "FSR_PERIOD_MS must be 5 or 10 ms"
+#endif
+
 #define FSR_ON_THRESHOLD 40      /* counts above baseline: contact starts */
 #define FSR_OFF_THRESHOLD 20     /* counts above baseline: contact ends */
-#define FSR_DEBOUNCE_SAMPLES 3   /* consecutive samples to confirm a change */
+#define FSR_DEBOUNCE_SAMPLES (1U + 20U / FSR_PERIOD_MS) /* 20 ms from the first sample */
 #define FSR_LIFTOFF_DIV 4        /* lift-off below 1/4 of the step's peak load */
 #define FSR_REARM_DIV 8          /* new contact must rise 1/8 of last peak above swing minimum */
 #define FSR_MAX_CYCLE_MS 3000    /* longer cycles (standing still) are ignored */
-#define FSR_CAL_SAMPLES 100      /* 100 x 10 ms = 1 s */
+#define FSR_CAL_SAMPLES (1000U / FSR_PERIOD_MS)
 #define FSR_CAL_MAX_BASELINE 100 /* higher means the sensor is loaded */
 
 typedef struct {
@@ -72,7 +79,7 @@ fsr_cal_state_t fsr_cal_state(void);
 bool fsr_calibrate(void);
 uint16_t fsr_baseline(uint8_t sensor);
 
-/* Call every 10 ms. Also advances nonblocking calibration when running.
+/* Call every FSR_PERIOD_MS. Also advances nonblocking calibration when running.
  * Raw readings remain available before calibration; gait updates require READY. */
 void fsr_update(uint32_t now_ms, fsr_data_t *data);
 /* Break partial gait cycles; fail an in-progress zeroing after a missed tick. */

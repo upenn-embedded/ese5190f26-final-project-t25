@@ -1,10 +1,13 @@
 #include <avr/io.h>
 #include <stdbool.h>
+#include <util/atomic.h>
 #include "buttons.h"
 
 #define BUTTON_A_PIN  PD2
 #define BUTTON_B_PIN  PD5 // 洞洞板上焊在了 PD5（面包板时是 PD4）
 #define BOARD_SW0_PIN PB7 // 板载按钮，当作 A 的备用
+#define BUTTON_QUEUE_SIZE 8U
+#define BUTTON_QUEUE_MASK (BUTTON_QUEUE_SIZE - 1U)
 
 typedef struct {
     uint32_t changed_ms; // 引脚电平最近一次变化的时刻
@@ -15,6 +18,9 @@ typedef struct {
 } button_t;
 
 static button_t button_a, button_b;
+static volatile bool initialized;
+static volatile uint8_t event_head, event_tail;
+static volatile uint8_t events[BUTTON_QUEUE_SIZE];
 
 static bool read_a(void)
 {
@@ -64,15 +70,35 @@ void buttons_initialize(void)
     PORTD |= (1 << BUTTON_A_PIN) | (1 << BUTTON_B_PIN); // 输入脚的 PORT 位写 1 = 打开内部上拉
     DDRB &= (uint8_t)~(1 << BOARD_SW0_PIN);
     PORTB |= (1 << BOARD_SW0_PIN);
-    button_start(&button_a, read_a());
-    button_start(&button_b, read_b());
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+        button_start(&button_a, read_a());
+        button_start(&button_b, read_b());
+        event_head = event_tail = 0;
+        initialized = true;
+    }
 }
 
-button_event_t buttons_service(uint32_t now)
+static void enqueue_event(button_event_t event)
 {
+    uint8_t next = (uint8_t)((event_head + 1U) & BUTTON_QUEUE_MASK);
+    if (next == event_tail) return;
+    events[event_head] = (uint8_t)event;
+    event_head = next;
+}
+
+void buttons_sample(uint32_t now)
+{
+    if (!initialized) return;
     uint8_t event = button_update(&button_a, read_a(), now);
-    if (event != 0U) return event == 1U ? BUTTON_A_SHORT : BUTTON_A_LONG;
+    if (event != 0U) enqueue_event(event == 1U ? BUTTON_A_SHORT : BUTTON_A_LONG);
     event = button_update(&button_b, read_b(), now);
-    if (event != 0U) return event == 1U ? BUTTON_B_SHORT : BUTTON_B_LONG;
-    return BUTTON_NONE;
+    if (event != 0U) enqueue_event(event == 1U ? BUTTON_B_SHORT : BUTTON_B_LONG);
+}
+
+button_event_t buttons_take_event(void)
+{
+    if (event_tail == event_head) return BUTTON_NONE;
+    button_event_t event = (button_event_t)events[event_tail];
+    event_tail = (uint8_t)((event_tail + 1U) & BUTTON_QUEUE_MASK);
+    return event;
 }

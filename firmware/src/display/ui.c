@@ -20,7 +20,12 @@
  （或那一段色条）然后返回，剩下的留给下一轮主循环。没有变化的东西一个像素都不发。
  */
 
-enum { PAGE_LIVE, PAGE_STATS, PAGE_SENSOR, PAGE_FSR, PAGE_MODE, PAGE_PACING, PAGE_COUNT };
+enum { PAGE_LIVE, PAGE_STATS, PAGE_SENSOR, PAGE_FSR, PAGE_MODE, PAGE_PACING, LAYOUT_COUNT };
+#ifdef IMU_PCA9546A
+enum { PAGE_LIVE_1 = LAYOUT_COUNT, PAGE_STATS_1, PAGE_SENSOR_1, PAGE_COUNT };
+#else
+#define PAGE_COUNT LAYOUT_COUNT
+#endif
 enum { IMU_WAITING, IMU_RUNNING, IMU_FAILED };
 
 #define MAX_BARS        4U
@@ -35,16 +40,16 @@ typedef struct { uint8_t x, y, scale, length; } slot_t;
 typedef struct { uint8_t x, y, width, height; } bar_t;
 
 // 文字槽 0..2 是所有页面共用的状态栏。length 为 0 表示这一格没用到。
-static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
+static const slot_t slots[LAYOUT_COUNT][MAX_SLOTS] PROGMEM = {
     { // Live
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {26, 17, 3, 6},                    // 3  Stance / Swing
         {4, 55, 1, 7}, {88, 55, 1, 9},     // 4  "Strides"   5  "Steps/min"
         {4, 66, 3, 4}, {88, 66, 3, 3},     // 6  步数        7  步频
         {4, 101, 1, 12}, {94, 101, 1, 10}, // 8  上一个周期  9  支撑期占比
     },
     { // Stats：一行一项，左边标签，右边数值
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {4, 16, 1, 15},
         {4, 32, 1, 10}, {76, 28, 2, 7},
         {4, 52, 1, 10}, {76, 48, 2, 7},
@@ -53,7 +58,7 @@ static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
         {4, 112, 1, 10}, {76, 108, 2, 7},
     },
     { // Sensor
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {4, 16, 1, 11},                                 // 3  "Calibration"
         {4, 27, 2, 7},                                  // 4  校准状态
         {4, 58, 1, 22},                                 // 5  提示 / 零偏 / 失败原因
@@ -62,7 +67,7 @@ static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
         {4, 114, 1, 2}, {28, 110, 2, 5}, {94, 114, 1, 1}, // 11..13 ay 数值 g
     },
     { // FSR：左列左脚，右列右脚；四行从上到下是脚趾、前掌内侧、前掌外侧、脚跟（脚尖朝上）
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {4, 16, 1, 22},                                 // 3  零点状态和提示
         {46, 27, 1, 6}, {108, 27, 1, 6},                // 4  左脚着地/离地  5  右脚
         {4, 42, 1, 4}, {40, 38, 2, 4}, {104, 38, 2, 4}, // 6..8   Toe   左 右
@@ -72,11 +77,11 @@ static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
         {4, 116, 1, 11}, {88, 116, 1, 11},              // 18 左脚周期和支撑期占比  19 右脚
     },
     { // Mode
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {4, 23, 2, 12}, {4, 54, 1, 22}, {4, 72, 1, 22}, {4, 94, 1, 22},
     },
     { // Pacing: target cadence; actual measured cadence remains on Live.
-        {2, 2, 1, 7}, {50, 2, 1, 6}, {98, 2, 1, 10},
+        {2, 2, 1, 7}, {50, 2, 1, 7}, {98, 2, 1, 10},
         {4, 19, 2, 9}, {116, 24, 1, 7},
         {4, 40, 3, 3}, {64, 54, 1, 9},
         {4, 76, 1, 22}, {4, 94, 1, 22}, {4, 111, 1, 22},
@@ -84,7 +89,7 @@ static const slot_t slots[PAGE_COUNT][MAX_SLOTS] PROGMEM = {
 };
 
 // width 为 0 表示这一条没用到。每条的面积都不超过 LCD_CHUNK_PIXELS。
-static const bar_t bars[PAGE_COUNT][MAX_BARS] PROGMEM = {
+static const bar_t bars[LAYOUT_COUNT][MAX_BARS] PROGMEM = {
     { {0, 12, 160, 1}, {0, 45, 160, 3}, {0, 96, 160, 1}, {4, 114, 152, 4} }, // 线、相位色带、线、支撑/摆动比例
     { {0, 12, 160, 1} },
     { {0, 12, 160, 1}, {4, 47, 152, 4}, {0, 72, 160, 1} },                   // 线、校准进度、线
@@ -101,23 +106,38 @@ static bool running = true;       // 是否在累加统计
 static uint32_t last_service_ms;
 static uint32_t session_ms;       // 统计进行了多久（停止时不走）
 
-// ---- 本次统计，只在 running 时累加 ----
-static uint16_t strides, cycles, missed;
-static uint16_t last_cycle_ms;
-static uint8_t last_stance_percent;
-static uint32_t sum_cycle_ms, sum_stance_ms;
+/* The two sensors use the same layouts, each with its own samples and session totals. */
+typedef struct {
+    uint16_t strides, cycles, missed, last_cycle_ms;
+    uint8_t last_stance_percent;
+    uint32_t sum_cycle_ms, sum_stance_ms;
+    uint16_t seen_heel_strikes, seen_cycles, seen_missed;
+    bool seen_swing;
+    uint8_t imu_state;
+    uint16_t imu_errors, frames_in_window, rate_hz;
+    int16_t live_gz, live_ay;
+} imu_view_t;
 
-// ---- 检测器的计数上次看到的值，用来算增量 ----
-static uint16_t seen_heel_strikes, seen_cycles, seen_missed;
-static bool seen_swing;
-static uint8_t seen_fsr;          // 压力那边上次看到的状态：两只脚是否着地 + 零点状态
-
-// ---- IMU 状态和实时值 ----
-static uint8_t imu_state = IMU_WAITING;
-static uint16_t imu_errors;
-static uint16_t frames_in_window, rate_hz;
+static imu_view_t imu_views[IMU_CHANNEL_COUNT];
+static uint8_t seen_fsr;
 static uint32_t rate_window_ms;
-static int16_t live_gz, live_ay;
+
+static uint8_t view_channel(void)
+{
+#ifdef IMU_PCA9546A
+    return page >= PAGE_LIVE_1 ? 1U : 0U;
+#else
+    return 0U;
+#endif
+}
+
+static uint8_t layout_page(void)
+{
+#ifdef IMU_PCA9546A
+    if (page >= PAGE_LIVE_1) return (uint8_t)(page - PAGE_LIVE_1);
+#endif
+    return page;
+}
 
 // ---- 刷新进度 ----
 static uint8_t clear_row = LCD_HEIGHT; // 翻页清屏清到第几行；等于 LCD_HEIGHT 表示清完了
@@ -195,11 +215,30 @@ static void request_scan(void)
 
 static uint16_t status_bar_text(uint8_t index)
 {
-    gb_state_t calibration = calibration_state();
     uint16_t seconds;
+#ifdef IMU_PCA9546A
+    if (index < IMU_CHANNEL_COUNT) {
+        uint8_t state = imu_views[index].imu_state;
+        put_char(layout_page() <= PAGE_SENSOR && index == view_channel() ? '>' : ' ');
+        PUT_TEXT("I");
+        put_uint(index);
+        if (state == IMU_RUNNING) {
+            gb_state_t calibration = calibration_state(index);
+            PUT_TEXT(" OK");
+            if (calibration == GB_READY) put_char('+');
+            else if (calibration == GB_SETTLE || calibration == GB_COLLECT) put_char('.');
+            else if (calibration == GB_FAILED) put_char('!');
+            return LCD_GREEN;
+        }
+        if (state == IMU_FAILED) { PUT_TEXT(" ERR"); return LCD_RED; }
+        PUT_TEXT(" --");
+        return LCD_GREY;
+    }
+#else
+    gb_state_t calibration = calibration_state(0U);
     if (index == 0U) {
-        if (imu_state == IMU_RUNNING) { PUT_TEXT("IMU OK"); return LCD_GREEN; }
-        if (imu_state == IMU_FAILED) { PUT_TEXT("IMU ERR"); return LCD_RED; }
+        if (imu_views[0].imu_state == IMU_RUNNING) { PUT_TEXT("IMU OK"); return LCD_GREEN; }
+        if (imu_views[0].imu_state == IMU_FAILED) { PUT_TEXT("IMU ERR"); return LCD_RED; }
         PUT_TEXT("IMU --");
         return LCD_GREY;
     }
@@ -210,6 +249,7 @@ static uint16_t status_bar_text(uint8_t index)
         PUT_TEXT("Cal ..");
         return LCD_AMBER;
     }
+#endif
     seconds = session_ms >= UINT32_C(5999000) ? 5999U : (uint16_t)(session_ms / 1000U); // 最多显示 99:59
     if (running) PUT_TEXT("Run  "); else PUT_TEXT("Stop ");
     put_two_digits((uint8_t)(seconds / 60U));
@@ -220,28 +260,29 @@ static uint16_t status_bar_text(uint8_t index)
 
 static uint16_t live_text(uint8_t index)
 {
+    imu_view_t *view = &imu_views[view_channel()];
     switch (index) {
     case 3:
-        if (calibration_state() != GB_READY || imu_state != IMU_RUNNING) { PUT_TEXT("--"); return LCD_GREY; }
-        if (seen_swing) { PUT_TEXT("Swing"); return LCD_BLUE; }
+        if (calibration_state(view_channel()) != GB_READY || view->imu_state != IMU_RUNNING) { PUT_TEXT("--"); return LCD_GREY; }
+        if (view->seen_swing) { PUT_TEXT("Swing"); return LCD_BLUE; }
         PUT_TEXT("Stance");
         return LCD_GREEN;
     case 4: PUT_TEXT("Strides"); return LCD_GREY;
     case 5: PUT_TEXT("Steps/min"); return LCD_GREY;
-    case 6: put_uint(strides); break;
+    case 6: put_uint(view->strides); break;
     case 7: // 一个周期是同一只脚的两次触地，等于走了两步
-        if (cycles != 0U) put_uint((uint16_t)(UINT32_C(120000) / last_cycle_ms)); else PUT_TEXT("--");
+        if (view->cycles != 0U) put_uint((uint16_t)(UINT32_C(120000) / view->last_cycle_ms)); else PUT_TEXT("--");
         break;
     case 8:
-        if (cycles == 0U) { PUT_TEXT("No cycle yet"); return LCD_GREY; }
+        if (view->cycles == 0U) { PUT_TEXT("No cycle yet"); return LCD_GREY; }
         PUT_TEXT("Cycle ");
-        put_hundredths((int16_t)((last_cycle_ms + 5U) / 10U)); // 毫秒 -> 0.01 秒
+        put_hundredths((int16_t)((view->last_cycle_ms + 5U) / 10U)); // 毫秒 -> 0.01 秒
         put_char('s');
         break;
     case 9:
-        if (cycles == 0U) break;
+        if (view->cycles == 0U) break;
         PUT_TEXT("Stance ");
-        put_uint(last_stance_percent);
+        put_uint(view->last_stance_percent);
         put_char('%');
         break;
     default: break;
@@ -251,6 +292,7 @@ static uint16_t live_text(uint8_t index)
 
 static uint16_t stats_text(uint8_t index)
 {
+    imu_view_t *view = &imu_views[view_channel()];
     switch (index) {
     case 3: PUT_TEXT("Session summary"); return LCD_GREY;
     case 4: PUT_TEXT("Strides"); return LCD_GREY;
@@ -258,19 +300,19 @@ static uint16_t stats_text(uint8_t index)
     case 8: PUT_TEXT("Mean cycle"); return LCD_GREY;
     case 10: PUT_TEXT("Stance"); return LCD_GREY;
     case 12: PUT_TEXT("Missed"); return LCD_GREY;
-    case 5: put_uint(strides); break;
-    case 7: put_uint(cycles); break;
+    case 5: put_uint(view->strides); break;
+    case 7: put_uint(view->cycles); break;
     case 9:
-        if (cycles == 0U) { PUT_TEXT("--"); break; }
-        put_hundredths((int16_t)((sum_cycle_ms / cycles + 5U) / 10U));
+        if (view->cycles == 0U) { PUT_TEXT("--"); break; }
+        put_hundredths((int16_t)((view->sum_cycle_ms / view->cycles + 5U) / 10U));
         PUT_TEXT(" s");
         break;
     case 11:
-        if (cycles == 0U) { PUT_TEXT("--"); break; }
-        put_uint((uint16_t)((sum_stance_ms * 100U + sum_cycle_ms / 2U) / sum_cycle_ms));
+        if (view->cycles == 0U) { PUT_TEXT("--"); break; }
+        put_uint((uint16_t)((view->sum_stance_ms * 100U + view->sum_cycle_ms / 2U) / view->sum_cycle_ms));
         PUT_TEXT(" %");
         break;
-    case 13: put_uint(missed); break;
+    case 13: put_uint(view->missed); break;
     default: break;
     }
     return LCD_WHITE;
@@ -288,7 +330,8 @@ static void put_signed(int16_t value)
 
 static uint16_t sensor_text(uint8_t index)
 {
-    gb_state_t calibration = calibration_state();
+    imu_view_t *view = &imu_views[view_channel()];
+    gb_state_t calibration = calibration_state(view_channel());
     uint8_t axis;
     switch (index) {
     case 3: PUT_TEXT("Calibration"); return LCD_GREY;
@@ -307,27 +350,33 @@ static uint16_t sensor_text(uint8_t index)
             PUT_TEXT("Bias");
             for (axis = 0; axis < 3U; ++axis) {
                 put_char(' ');
-                put_hundredths(calibration_bias_centi_dps(axis));
+                put_hundredths(calibration_bias_centi_dps(view_channel(), axis));
             }
-        } else if (calibration_reason() == GB_GYRO_MOTION) PUT_TEXT("Moved, press B");
-        else if (calibration_reason() == GB_GAP) PUT_TEXT("Data gap, press B");
-        else if (calibration_reason() == GB_IO) PUT_TEXT("IMU error, press B");
+        } else if (calibration_reason(view_channel()) == GB_GYRO_MOTION) PUT_TEXT("Moved, press B");
+        else if (calibration_reason(view_channel()) == GB_GAP) PUT_TEXT("Data gap, press B");
+        else if (calibration_reason(view_channel()) == GB_IO) PUT_TEXT("IMU error, press B");
         else PUT_TEXT("Aborted, press B");
         return LCD_GREY;
     case 6:
         PUT_TEXT("Rate ");
-        put_uint(rate_hz);
+        put_uint(view->rate_hz);
         PUT_TEXT(" Hz");
         break;
     case 7:
         PUT_TEXT("Err ");
-        put_uint(imu_errors);
-        return imu_errors != 0U ? LCD_AMBER : LCD_WHITE;
+        put_uint(view->imu_errors);
+        return view->imu_errors != 0U ? LCD_AMBER : LCD_WHITE;
     case 8: PUT_TEXT("gz"); return LCD_GREY;
-    case 9: put_signed((int16_t)((int32_t)live_gz * 35 / 1000)); break; // 35 mdps/LSB -> dps
+    case 9:
+        if (view->imu_state == IMU_RUNNING) put_signed((int16_t)((int32_t)view->live_gz * 35 / 1000));
+        else PUT_TEXT("--");
+        break; // 35 mdps/LSB -> dps
     case 10: PUT_TEXT("dps"); return LCD_GREY;
     case 11: PUT_TEXT("ay"); return LCD_GREY;
-    case 12: put_hundredths((int16_t)((int32_t)live_ay * 61 / 2500)); break; // 0.244 mg/LSB -> 0.01 g
+    case 12:
+        if (view->imu_state == IMU_RUNNING) put_hundredths((int16_t)((int32_t)view->live_ay * 61 / 2500));
+        else PUT_TEXT("--");
+        break; // 0.244 mg/LSB -> 0.01 g
     case 13: PUT_TEXT("g"); return LCD_GREY;
     default: break;
     }
@@ -439,9 +488,9 @@ static uint16_t pacing_text(uint8_t index)
 static uint16_t slot_text(uint8_t index)
 {
     if (index < 3U) return status_bar_text(index);
-    if (page == PAGE_LIVE) return live_text(index);
-    if (page == PAGE_STATS) return stats_text(index);
-    if (page == PAGE_SENSOR) return sensor_text(index);
+    if (layout_page() == PAGE_LIVE) return live_text(index);
+    if (layout_page() == PAGE_STATS) return stats_text(index);
+    if (layout_page() == PAGE_SENSOR) return sensor_text(index);
     if (page == PAGE_PACING) return pacing_text(index);
     if (page == PAGE_MODE) {
         if (index == 3U) { if (runtime_mode_pc()) PUT_TEXT("PC mode"); else PUT_TEXT("Offline"); }
@@ -456,18 +505,19 @@ static uint16_t slot_text(uint8_t index)
 // ---- 每条色条该是什么样：左段宽度和两段的颜色。默认整条是一根分隔线 ----
 static void bar_state(uint8_t index, uint8_t width, uint8_t *split, uint16_t *left, uint16_t *right)
 {
+    const imu_view_t *view = &imu_views[view_channel()];
     *split = width;
     *left = LCD_LINE;
     *right = LCD_LINE;
-    if (page == PAGE_LIVE && index == 1U) {
-        *left = calibration_state() == GB_READY && imu_state == IMU_RUNNING ? (seen_swing ? LCD_BLUE : LCD_GREEN) : LCD_GREY;
-    } else if (page == PAGE_LIVE && index == 3U && cycles != 0U) {
-        *split = (uint8_t)((uint16_t)width * last_stance_percent / 100U); // 左绿 = 支撑期，右蓝 = 摆动期
+    if (layout_page() == PAGE_LIVE && index == 1U) {
+        *left = calibration_state(view_channel()) == GB_READY && view->imu_state == IMU_RUNNING ? (view->seen_swing ? LCD_BLUE : LCD_GREEN) : LCD_GREY;
+    } else if (layout_page() == PAGE_LIVE && index == 3U && view->cycles != 0U) {
+        *split = (uint8_t)((uint16_t)width * view->last_stance_percent / 100U); // 左绿 = 支撑期，右蓝 = 摆动期
         *left = LCD_GREEN;
         *right = LCD_BLUE;
-    } else if (page == PAGE_SENSOR && index == 1U) {
-        *split = (uint8_t)((uint32_t)width * calibration_progress_ms(last_service_ms) / CALIBRATION_TOTAL_MS);
-        *left = calibration_state() == GB_READY ? LCD_GREEN : LCD_AMBER;
+    } else if (layout_page() == PAGE_SENSOR && index == 1U) {
+        *split = (uint8_t)((uint32_t)width * calibration_progress_ms(view_channel(), last_service_ms) / CALIBRATION_TOTAL_MS);
+        *left = calibration_state(view_channel()) == GB_READY ? LCD_GREEN : LCD_AMBER;
     }
 }
 
@@ -477,7 +527,7 @@ static bool service_bar(uint8_t index)
     bar_t bar;
     uint8_t split;
     uint16_t left, right;
-    copy_from_flash(&bar, &bars[page][index], sizeof(bar));
+    copy_from_flash(&bar, &bars[layout_page()][index], sizeof(bar));
     if (bar.width == 0U) return false;
     bar_state(index, bar.width, &split, &left, &right);
 
@@ -509,7 +559,7 @@ static bool service_slot(uint8_t index)
     uint16_t color;
     char *shown;
     uint8_t i;
-    copy_from_flash(&slot, &slots[page][index], sizeof(slot));
+    copy_from_flash(&slot, &slots[layout_page()][index], sizeof(slot));
     if (slot.length == 0U) return false;
 
     text_length = 0;
@@ -541,7 +591,7 @@ static void screen_is_blank(void)
     memset(bar_shown, 0, sizeof(bar_shown));
     for (i = 0; i < MAX_SLOTS; ++i) {
         slot_offset[i] = offset;
-        offset = (uint8_t)(offset + pgm_read_byte(&slots[page][i].length));
+        offset = (uint8_t)(offset + pgm_read_byte(&slots[layout_page()][i].length));
     }
     clear_row = LCD_HEIGHT;
     request_scan();
@@ -549,38 +599,42 @@ static void screen_is_blank(void)
 
 static void reset_session(void)
 {
-    strides = 0; cycles = 0; missed = 0;
-    last_cycle_ms = 0; last_stance_percent = 0;
-    sum_cycle_ms = 0; sum_stance_ms = 0;
+    for (uint8_t channel = 0; channel < IMU_CHANNEL_COUNT; ++channel) {
+        imu_view_t *view = &imu_views[channel];
+        view->strides = view->cycles = view->missed = 0;
+        view->last_cycle_ms = view->last_stance_percent = 0;
+        view->sum_cycle_ms = view->sum_stance_ms = 0;
+    }
     session_ms = 0;
 }
 
 // 看检测器的计数有没有变；在统计的时候把增量记进本次统计
-static void poll_gait(void)
+static void poll_gait(uint8_t channel)
 {
-    const gait_status_t *gait = gait_status();
-    if (gait->swing != seen_swing) {
-        seen_swing = gait->swing;
+    imu_view_t *view = &imu_views[channel];
+    const gait_status_t *gait = gait_status(channel);
+    if (gait->swing != view->seen_swing) {
+        view->seen_swing = gait->swing;
         request_scan(); // 相位变了马上刷新，不等 200 ms
     }
-    if (gait->heel_strikes != seen_heel_strikes) {
-        if (running) strides = (uint16_t)(strides + gait->heel_strikes - seen_heel_strikes);
-        seen_heel_strikes = gait->heel_strikes;
+    if (gait->heel_strikes != view->seen_heel_strikes) {
+        if (running) view->strides = (uint16_t)(view->strides + gait->heel_strikes - view->seen_heel_strikes);
+        view->seen_heel_strikes = gait->heel_strikes;
         request_scan();
     }
-    if (gait->missed != seen_missed) {
-        if (running) missed = (uint16_t)(missed + gait->missed - seen_missed);
-        seen_missed = gait->missed;
+    if (gait->missed != view->seen_missed) {
+        if (running) view->missed = (uint16_t)(view->missed + gait->missed - view->seen_missed);
+        view->seen_missed = gait->missed;
         request_scan();
     }
-    if (gait->cycles != seen_cycles) {
-        seen_cycles = gait->cycles;
+    if (gait->cycles != view->seen_cycles) {
+        view->seen_cycles = gait->cycles;
         if (running && gait->cycle_ms != 0U && gait->stance_ms <= gait->cycle_ms) {
-            ++cycles;
-            last_cycle_ms = gait->cycle_ms;
-            last_stance_percent = (uint8_t)(((uint32_t)gait->stance_ms * 100U + gait->cycle_ms / 2U) / gait->cycle_ms);
-            sum_cycle_ms += gait->cycle_ms;
-            sum_stance_ms += gait->stance_ms;
+            ++view->cycles;
+            view->last_cycle_ms = gait->cycle_ms;
+            view->last_stance_percent = (uint8_t)(((uint32_t)gait->stance_ms * 100U + gait->cycle_ms / 2U) / gait->cycle_ms);
+            view->sum_cycle_ms += gait->cycle_ms;
+            view->sum_stance_ms += gait->stance_ms;
         }
         request_scan();
     }
@@ -600,7 +654,12 @@ static void poll_fsr(void)
 void ui_log_configuration(void)
 {
     log_begin_line();
-    LOG_TEXT("#C,ui=UI4,pages=6,lcd=ST7735R_160x128,btn_a=PD2+PB7,btn_b=PD5,debounce_ms=30,long_ms=800,chunk_px=640");
+#ifdef IMU_PCA9546A
+    LOG_TEXT("#C,ui=UI5,pages=9");
+#else
+    LOG_TEXT("#C,ui=UI4,pages=6");
+#endif
+    LOG_TEXT(",lcd=ST7735R_160x128,btn_a=PD2+PB7,btn_b=PD5,debounce_ms=30,long_ms=800,chunk_px=640");
     log_send_line();
 }
 
@@ -615,7 +674,7 @@ void ui_initialize(void)
 
 void ui_button(button_event_t event, uint32_t now)
 {
-    gb_state_t calibration = calibration_state();
+    gb_state_t calibration = calibration_state(view_channel());
     motor_cue_status_t motor;
     uint8_t cadence;
     switch (event) {
@@ -635,7 +694,7 @@ void ui_button(button_event_t event, uint32_t now)
             (void)app_set_cadence(cadence >= MOTOR_CUE_MAX_SPM ? MOTOR_CUE_MIN_SPM
                                  : (uint8_t)(cadence + MOTOR_CUE_STEP_SPM));
         } else if (page == PAGE_MODE) runtime_mode_set(!runtime_mode_pc(), now);
-        else if (page == PAGE_SENSOR) app_command('c', now);
+        else if (layout_page() == PAGE_SENSOR) app_command(view_channel() == 0U ? 'c' : 'v', now);
         else if (page == PAGE_FSR) app_command('f', now);
         else running = !running;
         break;
@@ -645,7 +704,7 @@ void ui_button(button_event_t event, uint32_t now)
             app_command(motor.running ? 'm' : 's', now);
         } else if (page == PAGE_MODE) runtime_mode_set(false, now);
         else if (page == PAGE_FSR) app_fsr_abort();
-        else if (page != PAGE_SENSOR) reset_session();
+        else if (layout_page() != PAGE_SENSOR) reset_session();
         else if (calibration == GB_SETTLE || calibration == GB_COLLECT) app_command('x', now);
         break;
     default:
@@ -662,17 +721,20 @@ void ui_button(button_event_t event, uint32_t now)
     log_send_line();
 }
 
-void ui_on_frame(const imu_frame_t *frame)
+void ui_on_frame(uint8_t channel, const imu_frame_t *frame)
 {
+    imu_view_t *view = &imu_views[channel];
     if (frame->io_error != IO_OK) {
-        imu_state = IMU_FAILED;
-        if (imu_errors != UINT16_MAX) ++imu_errors;
+        if (view->imu_state != IMU_FAILED) request_scan();
+        view->imu_state = IMU_FAILED;
+        if (view->imu_errors != UINT16_MAX) ++view->imu_errors;
         return;
     }
-    imu_state = IMU_RUNNING;
-    ++frames_in_window;
-    live_gz = frame->gyro_raw[2];
-    live_ay = frame->accel_raw[1];
+    if (view->imu_state != IMU_RUNNING) request_scan();
+    view->imu_state = IMU_RUNNING;
+    ++view->frames_in_window;
+    view->live_gz = frame->gyro_raw[2];
+    view->live_ay = frame->accel_raw[1];
 }
 
 void ui_service(uint32_t now)
@@ -683,10 +745,13 @@ void ui_service(uint32_t now)
     last_service_ms = now;
     if ((uint32_t)(now - rate_window_ms) >= RATE_WINDOW_MS) { // 每秒数一次有效帧，就是采样率
         rate_window_ms = now;
-        rate_hz = frames_in_window;
-        frames_in_window = 0;
+        for (uint8_t channel = 0; channel < IMU_CHANNEL_COUNT; ++channel) {
+            imu_views[channel].rate_hz = imu_views[channel].frames_in_window;
+            imu_views[channel].frames_in_window = 0;
+        }
     }
-    poll_gait();
+    for (uint8_t channel = 0; channel < IMU_CHANNEL_COUNT; ++channel)
+        poll_gait(channel);
     poll_fsr();
     if (seen_pc != runtime_mode_pc()) { seen_pc = runtime_mode_pc(); request_scan(); }
 

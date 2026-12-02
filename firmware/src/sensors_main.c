@@ -15,7 +15,6 @@
 #error "ADC4/5 conflict with TWI0: use TWI1 for eight FSRs"
 #endif
 
-#define FSR_PERIOD_MS 10U
 #define IMU_LOG_RESERVE 200U
 #define FSR_LOG_RESERVE 150U
 
@@ -105,7 +104,7 @@ int main(void)
                 memset(&fsr, 0, sizeof(fsr));
                 fsr_cal_start();
             } else {
-                calibration_command(command, now);
+                calibration_command(0U, command, now);
                 if ((command == 'x' || command == 'X') && fsr_cal_state() == FSR_CAL_RUNNING)
                     fsr_cal_abort();
             }
@@ -125,10 +124,10 @@ int main(void)
         motor_cue_log_status();
 #endif
         if (log_tx_free() >= IMU_LOG_RESERVE && imu_service(&frame)) {
-            calibration_process_frame(&frame);
+            calibration_process_frame(0U, &frame);
             log_raw_sample(&frame);
-            calibration_log_frame(&frame);
-            gait_process_frame(&frame);
+            calibration_log_frame(0U, &frame);
+            gait_process_frame(0U, &frame);
             if (frame.io_error != IO_OK) log_imu_error(frame.io_error);
         }
     }

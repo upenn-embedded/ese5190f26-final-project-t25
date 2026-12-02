@@ -22,7 +22,7 @@
 void ui_log_configuration(void);                    // 输出界面参数 #C
 void ui_initialize(void);                           // 初始化屏幕（约 0.9 s）并显示第一页
 void ui_button(button_event_t event, uint32_t now); // 处理一个按钮事件，并输出一行 #U
-void ui_on_frame(const imu_frame_t *frame);         // 每拿到一帧 IMU 数据调用一次
+void ui_on_frame(uint8_t channel, const imu_frame_t *frame);
 void ui_service(uint32_t now);                      // 主循环每轮调用一次
 
 #endif

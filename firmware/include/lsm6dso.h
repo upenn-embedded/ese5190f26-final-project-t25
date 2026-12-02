@@ -34,15 +34,16 @@
 #define LSM6DSO_FIFO_TAG_GYRO           0x01 /* TAG_SENSOR*/
 #define LSM6DSO_FIFO_TAG_ACCEL          0x02 /* TAG_SENSOR*/
 #define LSM6DSO_FIFO_WORD_BYTES         7U
+#define LSM6DSO_FIFO_BURST_WORDS        4U /* Limit each I2C transaction at 100 kHz. */
 
 #define LSM6DSO_CTRL3_C_VALUE           (LSM6DSO_CTRL3_C_BDU | LSM6DSO_CTRL3_C_IF_INC)          /* 0x44 */
 #define LSM6DSO_CTRL1_XL_VALUE          (LSM6DSO_CTRL1_XL_ODR_104HZ | LSM6DSO_CTRL1_XL_FS_8G)   /* 0x4C */
 #define LSM6DSO_CTRL2_G_VALUE           (LSM6DSO_CTRL2_G_ODR_104HZ | LSM6DSO_CTRL2_G_FS_1000DPS) /* 0x48 */
 #define LSM6DSO_FIFO_CTRL3_VALUE        (LSM6DSO_FIFO_CTRL3_BDR_GY_104HZ | LSM6DSO_FIFO_CTRL3_BDR_XL_104HZ) /* 0x44 */
 
-imu_error_t imu_configure(void);
-imu_error_t imu_fifo_reset(void);
-imu_error_t imu_read_fifo_status(uint16_t *words, bool *overrun);
-imu_error_t imu_read_fifo_word(uint8_t word[LSM6DSO_FIFO_WORD_BYTES]);
+imu_error_t imu_configure(uint8_t *address);
+imu_error_t imu_fifo_reset(uint8_t address);
+imu_error_t imu_read_fifo_status(uint8_t address, uint16_t *words, bool *overrun);
+imu_error_t imu_read_fifo_words(uint8_t address, uint8_t *data, uint8_t words);
 
 #endif

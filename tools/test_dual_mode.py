@@ -14,6 +14,47 @@ BASE='#FC,BASELINE,'+','.join(f'adc{i}=10' for i in range(8))
 
 
 class DualModeTests(unittest.TestCase):
+    def test_mux_preview_keeps_streams_and_status_separate(self):
+        model = DataModel()
+        model.feed('S,1,100,102,1000,0,0,1000,0,0,1', received_at=10)
+        self.assertEqual(model.imu_status('S1', 10), 'No stream reported')
+        model.feed('#C,imu_mux=0x70,imu_channels=0:1,imu1_cal_cmd=v')
+        self.assertTrue(model.imu1_cal_supported)
+        self.assertEqual(model.imu_status('S1', 10), 'Waiting for data')
+        model.feed('S1,1,104,106,-1000,0,0,-1000,0,0,1', received_at=10.1)
+        self.assertAlmostEqual(model.series['ax'][-1][1], .244)
+        self.assertAlmostEqual(model.series['imu1_ax'][-1][1], -.244)
+        self.assertEqual(model.imu_status('S1', 10.2), 'Receiving')
+        model.feed('#E1,ADDR_NACK')
+        model.feed('S1,2,110,112,,,,,,,0', received_at=10.2)
+        self.assertEqual(model.imu_status('S', 10.2), 'Receiving')
+        self.assertEqual(model.imu_status('S1', 10.2), 'Error (ADDR_NACK)')
+        model.feed('S1,3,108,113,0,0,0,0,0,0,1', received_at=10.4)
+        self.assertEqual(len(model.series['ax']), 1)
+        self.assertEqual(len(model.series['imu1_ax']), 3)
+        self.assertEqual(model.imu_status('S1', 10.5), 'Receiving')
+        self.assertEqual(model.imu_status('S1', 11.5), 'No recent data')
+        model.clear()
+        self.assertEqual(model.imu_status('S1', 11.5), 'Waiting for data')
+
+    def test_mcu_bias_snapshots_and_gait_curves_are_independent(self):
+        model, pc = DataModel(), CompanionProcessor()
+        for line in ('#K,state=READY,id=1', BIAS,
+                     '#K1,state=READY,id=2', '#K1,BIAS,id=2,q8x=10240,q8y=0,q8z=0'):
+            model.feed(line)
+            pc.feed(line)
+        self.assertEqual((model.imu_cal, model.imu1_cal), ('READY', 'READY'))
+        self.assertIn('HB,1,100,0,0,0,1,1', pc.feed('S,1,100,102,0,0,4096,10,-10,20,1'))
+        self.assertIn('HB1,1,101,0,0,0,1,2', pc.feed('S1,1,101,103,0,0,4096,40,0,0,1'))
+        for line in ('B,1,10,350,0,0,1,1', 'B1,1,11,1400,0,0,1,2',
+                     'P,20,900,500,400', 'P1,21,1000,600,400', 'HP1,21,1100,600,500'):
+            self.assertTrue(model.feed(line), line)
+        self.assertEqual(model.series['bx'][-1][1], .35)
+        self.assertEqual(model.series['imu1_bx'][-1][1], 1.4)
+        self.assertEqual(model.series['imu_cycle'][-1][1], 900)
+        self.assertEqual(model.series['imu1_cycle'][-1][1], 1000)
+        self.assertEqual(model.series['pc_imu1_cycle'][-1][1], 1100)
+
     def test_companion_restores_offline_calibration_and_separates_results(self):
         proc=CompanionProcessor()
         for line in ('#K,state=READY,id=1',BIAS,'#FC,state=READY',BASE): proc.feed(line)
@@ -50,12 +91,17 @@ class DualModeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             worker.start_recording(folder,'walk_normal',0)
             worker.receive_line('S,1,10,12,0,0,4098,10,-10,20,1')
+            secondary = 'S1,1,10,13,1,2,4096,4,5,6,1'
+            worker.receive_line(secondary)
             worker.receive_line(fsr_line())
             worker.stop_recording()
             raw=(worker.record_path/'raw_serial.log').read_text()
             combined=(worker.record_path/'session.log').read_text()
             self.assertNotIn('HB,',raw); self.assertNotIn('HF,',raw)
             self.assertIn('HB,',combined); self.assertIn('HF,',combined)
+            self.assertIn(secondary, raw)
+            self.assertIn(secondary, combined)
+            self.assertEqual(sum(row.startswith('HB,') for row in combined.splitlines()), 1)
             self.assertEqual(json.loads((worker.record_path/'metadata.json').read_text())['processing'],'hybrid')
 
     def test_heartbeat_offline_selection_and_reentry(self):

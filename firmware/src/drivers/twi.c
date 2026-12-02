@@ -36,8 +36,6 @@
 #endif
 #define BUS_PINS ((1 << BUS_SDA) | (1 << BUS_SCL))
 
-#define IMU_ADDR 0x6B
-
 #define TWI_LIMIT_MS 5U
 
 void twi_initialize(void)
@@ -132,17 +130,20 @@ static bool twi_wait_step(uint8_t command, uint8_t expected,
     return false;
 }
 
-imu_error_t twi_transfer_registers(uint8_t reg, uint8_t *data, uint8_t count, bool write)
+static imu_error_t twi_transfer(uint8_t address, const uint8_t *reg, uint8_t *data,
+                                uint8_t count, bool write)
 {
     imu_error_t error = IO_OK;
     uint32_t start = time_now_ms();
     uint8_t i;
     const uint8_t run = (1 << TWINT) | (1 << TWEN);
     if (!twi_wait_step(run | (1 << TWSTA), 0x08, start, &error)) goto finish;
-    BUS_DR = IMU_ADDR << 1;
+    BUS_DR = address << 1;
     if (!twi_wait_step(run, 0x18, start, &error)) goto finish;
-    BUS_DR = reg;
-    if (!twi_wait_step(run, 0x28, start, &error)) goto finish;
+    if (reg) {
+        BUS_DR = *reg;
+        if (!twi_wait_step(run, 0x28, start, &error)) goto finish;
+    }
     if (write) {
         for (i = 0; i < count; ++i) {
             BUS_DR = data[i];
@@ -150,7 +151,7 @@ imu_error_t twi_transfer_registers(uint8_t reg, uint8_t *data, uint8_t count, bo
         }
     } else {
         if (!twi_wait_step(run | (1 << TWSTA), 0x10, start, &error)) goto finish;
-        BUS_DR = (IMU_ADDR << 1) | 1U;
+        BUS_DR = (address << 1) | 1U;
         if (!twi_wait_step(run, 0x40, start, &error)) goto finish;
         for (i = 0; i < count; ++i) {
             bool last = i == count - 1U;
@@ -169,4 +170,16 @@ finish:
     }
     if (error != IO_OK) twi_initialize();
     return error;
+}
+
+imu_error_t twi_transfer_registers(uint8_t address, uint8_t reg, uint8_t *data,
+                                   uint8_t count, bool write)
+{
+    return twi_transfer(address, &reg, data, count, write);
+}
+
+/* The PCA9546A takes one control byte and switches channels at STOP. */
+imu_error_t twi_write_byte(uint8_t address, uint8_t value)
+{
+    return twi_transfer(address, 0, &value, 1U, true);
 }

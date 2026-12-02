@@ -2,14 +2,28 @@
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include "timebase.h"
+#ifdef GAITSENSE_DUAL_MODE
+#include "buttons.h"
+#endif
 #ifdef ENABLE_MOTOR
 #include "motor_cue.h"
 #endif
 
 static volatile uint32_t tick_ms;
+#ifdef GAITSENSE_DUAL_MODE
+#define BUTTON_SCAN_PERIOD_MS 5U
+static uint8_t button_scan_ticks;
+#endif
+
 ISR(TIMER1_COMPA_vect)
 {
     ++tick_ms;
+#ifdef GAITSENSE_DUAL_MODE
+    if (++button_scan_ticks == BUTTON_SCAN_PERIOD_MS) {
+        button_scan_ticks = 0;
+        buttons_sample(tick_ms);
+    }
+#endif
 #ifdef ENABLE_MOTOR
     motor_cue_tick();
 #endif

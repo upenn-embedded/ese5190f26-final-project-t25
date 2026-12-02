@@ -25,16 +25,16 @@ int main(void)
        
         if (uart_read_command(&command))
         {
-            calibration_command(command, now);
+            calibration_command(0U, command, now);
         }
         calibration_service(now);
        
         if (log_tx_free() >= LOG_FRAME_RESERVE && imu_service(&frame))
         {
-            calibration_process_frame(&frame);
+            calibration_process_frame(0U, &frame);
             log_raw_sample(&frame);
-            calibration_log_frame(&frame);
-            gait_process_frame(&frame);
+            calibration_log_frame(0U, &frame);
+            gait_process_frame(0U, &frame);
             if (frame.io_error != IO_OK) 
             {
                 log_imu_error(frame.io_error);

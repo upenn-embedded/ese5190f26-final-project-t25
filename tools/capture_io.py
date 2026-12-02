@@ -170,7 +170,7 @@ class CaptureWorker(threading.Thread):
     def publish_line(self, line, received=False):
         if line.startswith("#C,GaitSense"):
             self.cached.clear()
-        if line.startswith(("#C,", "#K,", "#FC,", "#M,")):
+        if line.startswith(("#C,", "#K,", "#K1,", "#FC,", "#M,")):
             self.cached[",".join(line.split(",")[:2]).split("=")[0]] = line
         self.write_line(line, received=received)
         if line.startswith(("#K", "#FC", "#M", "#E", "#C")):

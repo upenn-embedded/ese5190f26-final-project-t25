@@ -599,9 +599,9 @@ The firmware is bare-metal C for the ATmega328PB. Sensor processing, LCD updates
 
 **Main loop.** [MVPdemo_main.c](firmware/src/MVPdemo_main.c) is a cooperative loop. After hardware initialization, each pass does the following:
 
-1. **Commands and buttons.** Read serial input and debounced buttons (30 ms, long press 800 ms). `c` starts gyro calibration, `f` starts FSR zeroing, `x` aborts and stops the motor; `s/m` start/stop cues and `1/2/3` select 60/90/120 cues/min. Pacing adds 10-step increments up to 180. Calibration stops cues and blocks start/rate/duty changes until it ends.
+1. **Commands and buttons.** Take serial bytes and button events from their queues. Debouncing takes 30 ms and a long press takes 800 ms. `c` starts gyro calibration, `f` starts FSR zeroing, `x` aborts and stops the motor; `s/m` start/stop cues and `1/2/3` select 60/90/120 cues/min. Pacing adds 10-step increments up to 180. Calibration stops cues and blocks start/rate/duty changes until it ends.
 2. **Runtime mode.** Handle Standalone/PC selection and the 3 s heartbeat timeout.
-3. **FSR sampling.** Every 10 ms, read all eight ADC channels and update baseline, contact, and per-foot cycle results.
+3. **FSR sampling.** Read all eight ADC channels every 10 ms in the single-IMU build or every 5 ms in the dual-IMU build. Update baseline, contact, and per-foot cycles on every scan. Both builds report FSR data to the PC at about 100 Hz.
 4. **IMU processing.** Drain the FIFO independently of UART capacity, update gyro calibration, and detect gait events after calibration succeeds. Invalid or discontinuous input breaks an unfinished cycle.
 5. **Calibration and PC output.** Service calibration deadlines and, in PC mode, send configuration, samples, gait results and motor status. Full UART queues drop output records instead of blocking sensor processing.
 6. **UI service.** Draw at most one small piece of the screen (one character or up to 640 pixels), then return to acquisition.
@@ -620,8 +620,8 @@ The **Timer1 interrupt** advances the shared 1 ms clock and calls `motor_cue_tic
 
 | Module | Role |
 | --- | --- |
-| [timebase.c](firmware/src/drivers/timebase.c) | Timer1 compare interrupt: 1 ms clock and motor cue scheduling |
-| [uart_log.c](firmware/src/drivers/uart_log.c) | Interrupt-driven UART transmit ring (255 bytes). Whole lines are queued; a line that does not fit is dropped and counted, so the main loop never waits |
+| [timebase.c](firmware/src/drivers/timebase.c) | Timer1 compare interrupt for the 1 ms clock, motor cue scheduling, and 5 ms button sampling |
+| [uart_log.c](firmware/src/drivers/uart_log.c) | Interrupt-driven receive and transmit queues. Commands are queued by byte and outgoing records by line. Discarded bytes and lines are counted |
 | [twi.c](firmware/src/drivers/twi.c), [lsm6dso.c](firmware/src/drivers/lsm6dso.c) | I²C on TWI1 with timeouts and bus recovery; LSM6DSO setup at 104 Hz, ±8 g, ±1000 °/s |
 | [imu_service.c](firmware/src/imu/imu_service.c) | Reads the IMU FIFO in small batches, pairs gyro and accelerometer words into timestamped frames, and reconfigures the sensor after errors |
 | [calibration.c](firmware/src/imu/calibration.c) | Gyro-bias calibration: 3 s settle, 5 s collect, fails if any axis moves more than 3 °/s |
@@ -697,13 +697,13 @@ The screen redraws only characters that changed. Live values are rechecked every
 
 #### Critical drivers
 
-Drivers use direct register access. Sensor I/O and small display updates run in the main loop; the Timer1 interrupt maintains time and schedules motor pulses, and the UART transmit interrupt drains queued records. Timer2 generates PWM in hardware. Motor settings shared with Timer1 are updated atomically.
+Drivers use direct register access. Sensor I/O, button actions, and small display updates run in the main loop. The Timer1 interrupt maintains time, schedules motor pulses, and samples and debounces the buttons every 5 ms. UART interrupts queue received command bytes and drain outgoing records. Timer2 generates PWM in hardware. Motor settings shared with Timer1 are updated atomically.
 
 **I²C** ([twi.c](firmware/src/drivers/twi.c)). 100 kHz on TWI1 (`TWBR = 72`). Each step writes the control register, waits for `TWINT` and checks the status code. A transfer has a 5 ms deadline; on a timeout the peripheral is re-initialized. If the IMU holds SDA low after an MCU reset, the driver clocks SCL up to 9 times and sends a stop.
 
 ![I²C read sequence with the expected status codes](mvp/assets/i2c_read_sequence.png)
 
-**IMU acquisition** ([imu_service.c](firmware/src/imu/imu_service.c), [lsm6dso.c](firmware/src/drivers/lsm6dso.c)). The LSM6DSO batches gyro and accelerometer samples in its FIFO at 104 Hz, so no sample is lost or read twice when the loop is busy. Each 7-byte word has a tag with a 2-bit counter; a gyro word and an accelerometer word with the same counter make one frame. A call reads at most two words, and each frame is dated back by the measured sample period (9.707 ms). A 100 ms stall, a FIFO overflow or a counter mismatch gives an error frame, and the sensor is reconfigured after 1 s.
+**IMU acquisition** ([imu_service.c](firmware/src/imu/imu_service.c), [lsm6dso.c](firmware/src/drivers/lsm6dso.c)). The LSM6DSO batches gyro and accelerometer samples in its FIFO at 104 Hz. A gyro word and an accelerometer word with the same tag counter form a frame. The firmware checks FIFO status before reading up to four 7-byte words in one I²C transaction and estimates sample time from the measured 9.707 ms sample period. The dual-IMU build alternates which port goes first on each pass. A counter mismatch drops the incomplete pair, a FIFO overrun resets that FIFO, and a 100 ms stall triggers sensor reconfiguration after 1 s.
 
 ![Pairing FIFO words into timestamped frames](mvp/assets/imu_fifo_frames.png)
 

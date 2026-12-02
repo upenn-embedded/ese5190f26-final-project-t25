@@ -62,8 +62,8 @@ electrical PWM carrier remains about 977 Hz on PD3/OC2B; selecting cadence chang
 the spacing of vibration bursts, not that PWM carrier.
 
 Without a PC sending heartbeats, a physical PC request times out after 3 s.
-Sensor calibration is 3 s settling plus 5 s collection. FSR zeroing takes 100 samples
-(about 1 s); all eight connected sensors must be unloaded. Calibration stops motor
+Sensor calibration is 3 s settling plus 5 s collection. FSR zeroing takes about 1 s
+(100 samples at 10 ms or 200 at 5 ms). All eight connected sensors must be unloaded. Calibration stops motor
 cues and blocks motor start/rate/duty changes. `c/f/x` retain their serial meanings.
 The Live phase is unavailable until gyro calibration succeeds. IMU and FSR gait
 detectors remain independent; sensor fusion and physical-force calibration are not added.
@@ -75,9 +75,16 @@ ADC **3,1,2,0,4,5,6,7** (`FSR_SWAP_LEFT_HEEL_TOE=1`). Other PlatformIO environme
 retain their earlier channel order. IMU is TWI1 PE0/PE1. TFT ST7735R is SPI0:
 MOSI PB3, SCK PB5, CS PB2, DC PB0, RST PB1, backlight PD6. Motor stays PD3/Timer2.
 
-Every mode samples FSRs each 10 ms and drains IMU FIFO independently of UART
-capacity. Calibration and gait results are computed before bulk logging. In PC mode,
+The single-IMU build samples the FSRs every 10 ms. The dual-IMU build samples
+them every 5 ms and confirms contact changes after five consecutive readings,
+spanning the same 20 ms as three readings at 10 ms. Both builds send an FSR
+report about every 10 ms in PC mode. FSR and IMU acquisition run independently
+of UART capacity. Timer1 samples and debounces the buttons every 5 ms and queues short
+and long presses. UART interrupts receive commands and transmit queued records.
+The main loop handles commands, button actions, I²C reads, ADC conversions, and
+LCD updates. Calibration and gait results are computed before bulk logging. In PC mode,
 `imu_dropped` counts skipped raw S records; `tx_dropped` counts failed line enqueues.
+`rx_dropped` counts received bytes discarded due to a UART error or a full command queue.
 FSR records carry their own dropped counter, overlapping the latter. Saturation can
 still lose event logs. In Standalone no sample-log formatting or transmission is needed.
 Small ADC/raw IMU integers use 16-bit decimal formatting; timestamps/counters stay 32-bit.
@@ -90,15 +97,54 @@ available across transient gaps and mode changes.
 
 | Environment | Purpose |
 | --- | --- |
+| `MVPdemo_dual_imu` | MVP with two LSM6DSO IMUs on PCA9546A ports 0 and 1 |
 | `sensors` | Earlier MCU sensor processing, no LCD or motor; streams continuously |
 | `imu_bringup` | IMU FIFO/calibration/gait test; streams continuously |
 | `fsr_gait` | Standalone FSR baseline/contact test |
 | `fsr_bringup` | Four-channel raw ADC test |
 | `motor_test` | Motor PWM/cue test |
 
-`MVPdemo`, `sensors`, and `imu_bringup` use 250000 baud; other builds use 9600.
+`MVPdemo`, `MVPdemo_dual_imu`, `sensors`, and `imu_bringup` use 250000 baud; other builds use 9600.
 The original `mvp/firmware/GaitSenseV4.X` MPLAB project is retained as a reference;
 use the PlatformIO `MVPdemo` build for the new runtime modes.
+
+## Two IMUs through a PCA9546A
+
+Select `MVPdemo_dual_imu` for this wiring. Connect PE0 (J5 grid hole) to the mux
+upstream SDA and PE1 (I5) to upstream SCL, with common ground. Plug the existing
+gait IMU into port 0 and the second LSM6DSO into port 1. Use the unnumbered QT
+connector or the SDA/SCL header for the upstream connection. With A0–A2 open,
+the mux address is `0x70`; each IMU may use either `0x6B` or `0x6A`.
+
+For the 5 V Xplained Mini target and 3.3 V downstream modules, supply 5 V at
+the mux V+ input and verify the mux output jumper is set to 3V before plugging
+in the IMUs. The downstream I²C segments need pull-ups to the correct logic
+voltage, normally provided by the sensor breakouts. RST is pulled high on the
+Adafruit board. See the [STEMMA QT mux pinout](https://learn.adafruit.com/adafruit-pca9546-4-channel-stemma-qt-multiplexer/pinouts).
+
+The firmware gives each IMU one turn per main-loop pass and alternates which
+one goes first. It enables one port at a time on the 100 kHz bus and checks FIFO
+status before each burst of up to four words. Each pass publishes at most one
+frame per IMU and keeps any remaining words in that IMU's cache. The firmware
+maintains each IMU's frame sequence, timestamps, calibration, gait detection,
+and session totals separately. Mount both IMUs with the expected
+gait axes and signs for the existing detector. LCD status shows both ports and
+marks the port of the current IMU page with `>`. When a port is streaming,
+`+`, `.`, and `!` indicate calibrated, calibrating, and calibration failed.
+
+Short A cycles Live 0 → Stats 0 → Sensor 0 → FSR → Mode → Pacing → Live 1 →
+Stats 1 → Sensor 1. Press B on the selected Sensor page to calibrate that
+IMU's gyro on the MCU. Keep it still for about eight seconds. Long B on an
+actively calibrating Sensor page aborts active calibrations, as does the PC
+abort command. Live and Stats share the session start/pause and reset controls.
+The dashboard sends `c` for port 0 and `v` for port 1 and shows each MCU result.
+
+In PC mode, the raw logs contain port 0 as `S` and port 1 as `S1`. A `#F`
+record reports FIFO backlog with the port in the `imu` field. See
+[record formats](../docs/data.md#dual-mode-recordings-gait2).
+To check both channels on the board, record a session while moving each IMU
+separately and compare the matching raw stream. Verify continuous sequence
+numbers and valid frames while the LCD and FSR sampling are active.
 
 Tests: `python -m unittest discover -s tools -p "test_*.py"`. Native C tests require
 GCC (`CC` may specify its executable); they execute the algorithms, UART queue,

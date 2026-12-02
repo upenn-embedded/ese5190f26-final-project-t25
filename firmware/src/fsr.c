@@ -80,7 +80,7 @@ bool fsr_calibrate(void)
     while (cal_state == FSR_CAL_RUNNING) {
         read_all(raw);
         calibration_sample(raw);
-        _delay_ms(10);
+        _delay_ms(FSR_PERIOD_MS);
     }
     return cal_state == FSR_CAL_READY;
 }

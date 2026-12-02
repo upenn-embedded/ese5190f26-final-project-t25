@@ -18,6 +18,7 @@ typedef enum {
 } button_event_t;
 
 void buttons_initialize(void);
-button_event_t buttons_service(uint32_t now); // 主循环每轮调用一次，一次最多返回一个事件
+void buttons_sample(uint32_t now); // Timer1 每 5 ms 采样并入队
+button_event_t buttons_take_event(void); // 主循环从队列取事件
 
 #endif

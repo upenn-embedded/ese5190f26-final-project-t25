@@ -1,5 +1,6 @@
 """Host-side regression checks: python -m unittest discover -s tools -p test_capture.py."""
 from pathlib import Path
+import math
 import queue
 import tempfile
 import time
@@ -86,6 +87,44 @@ class CaptureTests(unittest.TestCase):
         model.feed(fsr_line(1,1))
         self.assertEqual(len(model.series['fsr0']),1)
         self.assertEqual(model.counts['seq_gaps'],0)
+
+    def test_live_plot_uses_read_clock_through_fifo_timestamp_rewind(self):
+        model = DataModel()
+        model.feed('S,1,10000,10010,10,0,0,0,0,0,1')
+        model.feed('S1,1,10005,10011,20,0,0,0,0,0,1')
+        model.feed(fsr_line(1,10012))
+        model.feed('S,2,9995,10020,30,0,0,0,0,0,1')
+        model.feed('S1,2,10000,10021,40,0,0,0,0,0,1')
+        for series in ('ax', 'imu1_ax'):
+            timestamps = [stamp for stamp, _ in model.series[series]]
+            self.assertEqual(len(timestamps), 2)
+            self.assertEqual(timestamps, sorted(timestamps))
+        self.assertEqual(len(model.series['fsr0']), 1)
+        self.assertEqual(model.plot_time, 10.021)
+        self.assertEqual(model.counts['seq_gaps'], 0)
+
+    def test_live_plot_preserves_history_across_config_replay_and_pause(self):
+        model = DataModel()
+        model.feed('S,1,10000,10001,10,0,0,0,0,0,1')
+        model.feed('#C,GaitSense_v0.6.1-dev,baud=250000')
+        model.feed('S,2,10010,10011,20,0,0,0,0,0,1')
+        self.assertEqual(len(model.series['ax']), 2)
+        model.pause_preview()
+        model.feed('#C,GaitSense_v0.6.1-dev,baud=250000')
+        model.feed('S,203,12020,12021,30,0,0,0,0,0,1')
+        points = list(model.series['ax'])
+        self.assertEqual([point[0] for point in points], [10., 10.01, 12.02, 12.02])
+        self.assertTrue(math.isnan(points[2][1]))
+
+    def test_live_plot_unwraps_clock_and_sequence_without_global_reset(self):
+        model = DataModel()
+        model.feed('S,4294967295,4294967290,4294967292,10,0,0,0,0,0,1')
+        model.feed('S1,7,4294967291,4294967293,20,0,0,0,0,0,1')
+        model.feed('S,0,2,4,30,0,0,0,0,0,1')
+        model.feed('S1,8,3,6,40,0,0,0,0,0,1')
+        self.assertEqual(model.counts['seq_gaps'], 0)
+        self.assertEqual([t for t, _ in model.series['ax']], [4294967.29, 4294967.298])
+        self.assertEqual([t for t, _ in model.series['imu1_ax']], [4294967.291, 4294967.299])
 
     def test_preview_overflow_does_not_lose_saved_data(self):
         with tempfile.TemporaryDirectory() as folder:

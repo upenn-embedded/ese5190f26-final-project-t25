@@ -23,6 +23,7 @@ bool log_send_line(void);
 uint8_t log_tx_free(void);
 uint32_t log_dropped_lines(void);
 bool uart_read_command(uint8_t *command);
+uint16_t uart_dropped_rx(void);
 void log_startup(uint8_t boot_clkpr);
 
 #endif
