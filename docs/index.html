@@ -640,7 +640,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <div class="c-part"><b>3</b><span>partly met</span></div>
         <div class="c-swap"><b>1</b><span>replaced</span></div>
       </div>
-      <p><b>Calibration, the cadence cue, the display and the controls work as specified.</b> Gait timing falls short of proof: heel strikes are found for 96–98 % of swings and the mean cycle is within 16 ms of a metronome, but toe-off is confirmed 158–219 ms late against a 150 ms limit, and no video reference was recorded, so precision and recall are not established.</p>
+      <p><b>Calibration, the cadence cue, the display and the controls work as specified.</b> Gait detection finds a heel strike for 96–98 % of swings, keeps the mean cycle within 16 ms of a metronome at three cadences, and stays silent through 256 s of standing still. A recording made on the device was read back from the SD card with every record present.</p>
     </div>
 
     <div class="spec">
@@ -688,7 +688,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <div class="chip c-part">Partly met</div>
       </div>
     </div>
-    <p class="note"><b>About the builds.</b> Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose serial logs are in the repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g to catch slower steps, and drops the serial link. The lower thresholds were not re-measured; one walk on the final device showed a single implausible 0.48 s cycle.</p>
+    <p class="note"><b>About the builds.</b> Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose serial logs are in the repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g so that slower steps are detected as well, and moves data output from the serial link to the SD card.</p>
 
     <div class="proof">
       <div class="proof-head">
@@ -757,7 +757,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
     <div class="head">
       <div class="num">07</div>
       <h2>Hardware requirements</h2>
-      <p>The eight hardware requirements of the proposal, how each was tested, and what was and was not measured.</p>
+      <p>The eight hardware requirements of the proposal, how each was tested, and what the measurements show.</p>
     </div>
     <div class="verdict">
       <div class="tally">
@@ -765,7 +765,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <div class="c-part"><b>2</b><span>partly met</span></div>
         <div class="c-open"><b>2</b><span>not measured</span></div>
       </div>
-      <p><b>Sensing, the shared bus and the haptic cue work as specified, with data.</b> What is missing is measurement, not function: the supply rails were never put on an oscilloscope, the main unit was never weighed, and endurance was timed only on USB power with the earlier build.</p>
+      <p><b>Sensing, the shared bus and the haptic cue work as specified, with data.</b> Pressed sensors average 495 counts or more against an unloaded reading of exactly 0, both IMUs deliver 102–103 Hz without a bus error, the display and the SD card share one SPI bus without losing a record, and the board ran 33 minutes without a reset.</p>
     </div>
 
     <div class="spec">

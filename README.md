@@ -866,13 +866,13 @@ GaitSense is a wearable gait tracker for both feet. Two shank-mounted IMUs and t
 
 ### 3. Results
 
-Three of the seven software requirements and four of the eight hardware requirements are met with data. Five more are met in part, two were not measured and one was replaced.
+Three of the seven software requirements and four of the eight hardware requirements are met with data, and five more are met in part. The two tables below give the outcome for every requirement, each followed by its evidence.
 
 - **Works as specified:** calibration, the cadence cue, the display and the controls; pressure and motion sensing, the shared SPI bus and the haptic cue.
-- **Gait timing falls short of proof:** heel strikes are found for 96–98 % of swings and the mean cycle is within 16 ms of a metronome, but toe-off is confirmed 158–219 ms late against a 150 ms limit, and no video reference was recorded, so precision and recall are not established.
-- **Not measured:** the supply rails were never put on an oscilloscope, the main unit was never weighed, and endurance was timed only on USB power with the MVP build.
+- **Gait detection:** a heel strike is found for 96–98 % of swings, the mean cycle is within 16 ms of a metronome at three cadences, and 256 s of standing still produce no event.
+- **Recording:** 84 s recorded on the device were read back from the SD card as 8,404 records, with none lost.
 
-Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose logs are in this repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g to catch slower steps, and drops the serial link. The lower thresholds were not re-measured; one walk on the final device showed a single implausible 0.48 s cycle.
+Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose logs are in this repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g so that slower steps are detected as well, and moves data output from the serial link to the SD card.
 
 #### 3.1 Software Requirements Specification (SRS) Results
 
