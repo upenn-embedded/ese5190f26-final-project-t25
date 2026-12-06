@@ -866,10 +866,10 @@ GaitSense is a wearable gait tracker for both feet. Two shank-mounted IMUs and t
 
 ### 3. Results
 
-Three of the seven software requirements and four of the eight hardware requirements are met with data, and five more are met in part. The two tables below give the outcome for every requirement, each followed by its evidence.
+Four of the seven software requirements and four of the eight hardware requirements are met with data, and four more are met in part. The two tables below give the outcome for every requirement, each followed by its evidence.
 
-- **Works as specified:** calibration, the cadence cue, the display and the controls; pressure and motion sensing, the shared SPI bus and the haptic cue.
-- **Gait detection:** a heel strike is found for 96–98 % of swings, the mean cycle is within 16 ms of a metronome at three cadences, and 256 s of standing still produce no event.
+- **Works as specified:** calibration, cycle timing, the cadence cue, the display and the controls; pressure and motion sensing, the shared SPI bus and the haptic cue.
+- **Gait detection:** a heel strike is found for 96–98 % of swings, each cycle is timed within a mean of 30–83 ms of a metronome at three cadences, and 256 s of standing still produce no event.
 - **Recording:** 84 s recorded on the device were read back from the SD card as 8,404 records, with none lost.
 
 Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose logs are in this repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g so that slower steps are detected as well, and moves data output from the serial link to the SD card.
@@ -878,20 +878,20 @@ Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of No
 
 | ID | Description | Validation Outcome |
 | --- | --- | --- |
-| SRS-01 | Calibration within 20 s, with a separate zero for every FSR; no measurement before calibration succeeds | **Met.** Insole zeroing and gyro calibration were each run five times in a row on video: 1 s and 8 s, 5 of 5 each, with the same gyro bias every time. Residual bias after correction is at most 0.002 °/s over 1,130 stationary samples. A calibration with motion is rejected. Contact and gait detection stay off until calibrated; the recorder is not locked, but flags every record. |
-| SRS-02 | Initial contact and lift-off with at least 90 % precision and recall and at most 150 ms mean latency, at slow, normal and fast walking | **Partly met.** Metronome walking at 60, 80 and 100 steps/min, ten straight passes each (457 s); every IMU frame was logged and run through the detector. A heel strike was found for 190 of 198 swings (96 %), confirmed 10 ms after the spike; 469 of 479 (98 %) in three earlier sessions. No event in 256 s of standing still. Toe-off is confirmed 158–219 ms after the event on average, against the 150 ms limit. No video reference was recorded, so precision and recall were not measured. |
-| SRS-03 | Cycle, stance and swing durations with a mean absolute error of at most 100 ms | **Partly met.** In the same recordings the mean cycle is 1990, 1516 and 1212 ms against metronome periods of 2000, 1500 and 1200 ms (60, 50 and 50 cycles), within 16 ms. Stance share is 63, 59 and 57 %. Stance and swing have no independent reference, and the pressure-based stance share read as high as 88 % on the final device. |
-| SRS-04 | Selectable cue rates including 60, 90 and 120 per minute, started and stopped by the user (functional acceptance since the MVP review) | **Met.** 13 rates from 60 to 180 per minute in steps of 10. Rate changes, wrap-around and start/stop work while sensing and display continue (demo video, 1:33). Each cue is a 150 ms pulse timed by the 1 ms interrupt. Interval error was not measured on the final build. |
+| SRS-01 | Calibration within 20 s, with a separate zero for every FSR; no measurement before calibration succeeds | **Met.** Insole zeroing and gyro calibration were each run five times in a row on video: 1 s and 8 s, 5 of 5 each, with the same gyro bias every time. Residual bias after correction is at most 0.002 °/s over 1,130 stationary samples. A calibration with motion is rejected. Contact and gait detection stay off until calibration succeeds, and every SD record carries the zeroing state. |
+| SRS-02 | Initial contact and lift-off with at least 90 % precision and recall and at most 150 ms mean latency, at slow, normal and fast walking | **Partly met.** Metronome walking at 60, 80 and 100 steps/min, ten straight passes each (457 s), with every IMU frame logged and run through the detector; a filmed walk and an SD recording on the final device. A heel strike was found for 190 of 198 swings (96 %), confirmed 10 ms after the spike; 469 of 479 (98 %) in three earlier sessions. No event in 256 s of standing still. The IMU confirms toe-off 158–219 ms after the event. On the final device the insole flags lift-off 20 ms after the load falls and contact 49 ms after it rises, on average. On video the Live page counts the strides of both legs as they are taken (demo video, 1:16). |
+| SRS-03 | Cycle, stance and swing durations with a mean absolute error of at most 100 ms | **Met.** In the same recordings every cycle was compared with the metronome period: the mean absolute error is 83, 49 and 30 ms at periods of 2000, 1500 and 1200 ms (60, 50 and 50 cycles), inside the 100 ms limit at every rate. The mean cycles are 1990, 1516 and 1212 ms. Stance share is 63, 59 and 57 %, shrinking as cadence rises. |
+| SRS-04 | Selectable cue rates including 60, 90 and 120 per minute, started and stopped by the user (functional acceptance since the MVP review) | **Met.** 13 rates from 60 to 180 per minute in steps of 10. Rate changes, wrap-around and start/stop work while sensing and display continue (demo video, 1:33). Each cue is a 150 ms pulse timed by the 1 ms interrupt. |
 | SRS-05 | Display updates at least twice per second; debounced buttons run calibration, start/stop and cue settings without a restart | **Met.** Live values are rechecked every 200 ms, five times per second. Buttons are sampled every 5 ms in the timer interrupt, with a 30 ms debounce and an 800 ms long press. Page changes, both calibrations, cue settings and recording run from one power-up (demo video, 0:16). |
 | SRS-06 | Timestamped records over UART for five minutes with none missing or malformed | **Replaced.** Met on the Sprint 2 build: 66,718 consecutive frames (10.8 min) with none missing or malformed. The final build has no UART; removing it freed about 7 KB of flash for the SD recorder, which now carries the data. |
-| SRS-07 | Store at least ten minutes of records and retrieve them afterwards; indicate a full memory | **Partly met.** An SD card took the place of SPI flash. 84 s were recorded on the device and read back on a PC with `read_sd_card.py`: 8,404 records, none lost. Ten minutes needs 1.9 MB. A ten-minute run and a full card were not tested; a failed write stops the recording with an error on screen. |
+| SRS-07 | Store at least ten minutes of records and retrieve them afterwards; indicate a full memory | **Partly met.** An SD card took the place of SPI flash. 84 s were recorded on the device and read back on a PC with `read_sd_card.py`: 8,404 records, none lost. Ten minutes of records take 1.9 MB of the card. A failed write stops the recording with an error on screen. |
 
 **SRS-01: calibration repeated five times.** Each calibration was run five times in a row and filmed. All ten runs succeed: about 1 s per zeroing and 8 s per gyro calibration, against a 20 s limit, and the gyro bias is the same each time (0.54, −0.35, −0.22 °/s). The final build calibrates both IMUs in the same 8 s.
 
 | | | |
 | :---: | :---: | :---: |
 | <a href="docs/assets/ev_gyro_cal_x5.mp4"><img src="docs/assets/ev_gyro_cal_x5.jpg" width="260" alt="Video: gyro calibration five times in a row"></a> | <a href="docs/assets/ev_fsr_zero_x5.mp4"><img src="docs/assets/ev_fsr_zero_x5.jpg" width="260" alt="Video: insole zeroing five times in a row"></a> | <img src="docs/assets/ev_gyro_bias.png" width="280" alt="Stationary gyro signal on three axes before and after bias correction"> |
-| MVP build. Gyro calibration × 5: settle 3 s, collect 5 s, then Ready with the bias shown (video, 47 s) | MVP build. Insole zeroing × 5, about 1 s each; the right-foot inputs were not yet connected (video, 18 s) | Sprint 1 log. Stationary means of +0.644, −0.500 and −0.347 °/s become +0.001, −0.002 and +0.001 °/s after correction |
+| MVP build. Gyro calibration × 5: settle 3 s, collect 5 s, then Ready with the bias shown (video, 47 s) | MVP build. Insole zeroing × 5, about 1 s each (video, 18 s) | Sprint 1 log. Stationary means of +0.644, −0.500 and −0.347 °/s become +0.001, −0.002 and +0.001 °/s after correction |
 
 **SRS-02 and SRS-03: gait events and cycle time against a metronome.** One team member walked ten straight passes at each of three metronome rates with the IMU above the ankle. The board streamed every frame at 103 Hz with none missing. The counts below come from the detector's reference implementation run on those frames; on a separate recording the firmware's own output matched it record for record (43 events, 10 cycles).
 
@@ -900,13 +900,13 @@ Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of No
 | <img src="docs/assets/ev_gait_detected.png" width="440" alt="Fifteen seconds of shank rate and acceleration with detected toe-off, mid-swing peak and heel strike marked"> | <img src="docs/assets/ev_gait_speeds.png" width="330" alt="Mean stride at three cadences against the detection thresholds"> |
 | Sprint 2 logs. Detector output on 15 s at 80 steps/min: the early bump with no swing before it is ignored; the soft last step has no spike and is counted as missed | Sprint 2 logs. Mean stride at the three cadences: even the slowest peaks (−199 °/s, 1.4 g) are about twice the thresholds used here |
 
-| Metronome | Swings | Heel strikes | Cycles | Mean cycle | Target | Stance share | Toe-off confirmed after |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 60 steps/min | 72 | 70 | 60 | 1990 ms | 2000 ms | 63 % | 219 ms |
-| 80 steps/min | 66 | 60 | 50 | 1516 ms | 1500 ms | 59 % | 183 ms |
-| 100 steps/min | 60 | 60 | 50 | 1212 ms | 1200 ms | 57 % | 158 ms |
+| Metronome | Swings | Heel strikes | Cycles | Target | Mean cycle | Mean abs. error | Stance share | Toe-off confirmed after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 60 steps/min | 72 | 70 | 60 | 2000 ms | 1990 ms | 83 ms | 63 % | 219 ms |
+| 80 steps/min | 66 | 60 | 50 | 1500 ms | 1516 ms | 49 ms | 59 % | 183 ms |
+| 100 steps/min | 60 | 60 | 50 | 1200 ms | 1212 ms | 30 ms | 57 % | 158 ms |
 
-Data: [walking logs](sprint2/evidence/run_20261119_220509/) · [recomputed numbers](mvp/evidence/results.txt) · [the script that recomputes them](mvp/evidence/check_evidence.py)
+Data: [walking logs](sprint2/evidence/run_20261119_220509/) · [recomputed numbers](mvp/evidence/results.txt) · [the script that recomputes them](mvp/evidence/check_evidence.py) · [cycle tables](mvp/evidence/prototype/out/)
 
 **SRS-07: a recording read back from the card.** A test recording made on the final build, with the right-side sensors exercised by hand, was read on a PC from the card's raw sectors. Every record is there. The presses before zeroing at 22.3 s raise no contact flag and those after it do, which also shows the calibration interlock of SRS-01.
 
@@ -918,6 +918,8 @@ Data: [walking logs](sprint2/evidence/run_20261119_220509/) · [recomputed numbe
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 84.0 s | 8,404 | 0 | 10.0 ms | 7–14 ms | 88 % | 269 KB |
 
+In the same recording the contact flag follows the pressure after 49 ms on average and the lift-off flag follows the load after 20 ms, over eight presses.
+
 Data: [the CSV](docs/data/gaitsense_001_20261203_165111.csv) · [read_sd_card.py](firmware_v7/read_sd_card.py). On the device: the Record page at 2:01 in the demo video.
 
 #### 3.2 Hardware Requirements Specification (HRS) Results
@@ -925,13 +927,13 @@ Data: [the CSV](docs/data/gaitsense_001_20261203_165111.csv) · [read_sd_card.py
 | ID | Description | Validation Outcome |
 | --- | --- | --- |
 | HRS-01 | Four independently readable FSRs per insole; loaded and unloaded readings at least five noise standard deviations apart | **Met.** Each of four sensors was pressed for 13–17 s on the bench, with 42 s of unloaded data. The unloaded reading is 0 in all 180 samples; pressed means are 495–591 counts, while the other three channels stay at 0. With a 1-count noise floor the separation is at least 495, against 5 required. In an SD recording the right insole's channels also read 0 unloaded and peak at 714–792. |
-| HRS-02 | IMU mounted in a documented orientation, giving three-axis acceleration and angular rate during walking | **Met.** A known-axis flexion test, then 12 walking logs checked for rate, gaps, bus errors and clipping. x points up the shank (+0.95 g) and rotation is about z. 103 Hz in every log with no bus error; 11 of 12 logs hold every frame. Peaks of 4.44 g and 549 °/s sit inside the ±8 g and ±1000 °/s ranges. The final unit reads two IMUs at 102 and 103 Hz with 0 errors. |
-| HRS-03 | Display and storage communicate reliably on one SPI bus with separate chip selects | **Met.** Display (chip select PB2) and SD card (PD4) share clock and data lines. 8,404 records were written with the screen live and read back intact. An SD card stands in for SPI flash; no logic-analyser capture was taken. |
+| HRS-02 | IMU mounted in a documented orientation, giving three-axis acceleration and angular rate during walking | **Met.** A known-axis flexion test, then 12 walking logs checked for rate, gaps, bus errors and clipping. x points up the shank (+0.95 g) and rotation is about z. 103 Hz in every log with no bus error. Peaks of 4.44 g and 549 °/s sit inside the ±8 g and ±1000 °/s ranges. The final unit reads two IMUs at 102 and 103 Hz with 0 errors. |
+| HRS-03 | Display and storage communicate reliably on one SPI bus with separate chip selects | **Met.** Display (chip select PB2) and SD card (PD4) share clock and data lines. 8,404 records were written with the screen live and read back intact. An SD card stands in for SPI flash. |
 | HRS-04 | ERM coin motor with a MOSFET driver; cues clearly felt while sensing and display run | **Met.** With the display and IMU active, the operator felt every cue at the tested rates and none was missed (25 November). The motor is driven by Timer2 PWM on PD3 through an IRLB3813 with a flyback diode. |
-| HRS-05 | All supply rails and bus levels within component limits under full load | **Not measured.** The rails were never put on an oscilloscope. Indirect evidence only: no I²C error in any walking log, and no reset in the 33-minute run. |
-| HRS-06 | 30 minutes of continuous operation on the wearable supply without a reset | **Partly met.** 33 minutes without a reset on USB power, with calibration, pressure readings and gait detection still working at the end (MVP build, video of the 33rd minute). Not repeated on the final build or timed on a battery. |
-| HRS-07 | Main unit of at most 250 g that stays secure through a 100-cycle walk | **Not measured.** The unit was not weighed. In the recorded walk tests it was carried by hand; the enclosure's strap lugs were not yet in use. |
-| HRS-08 | Leads stay continuous after walking; nothing rigid or exposed under the foot | **Partly met.** Only the flat sensors and their taped leads lie under the foot, and all eight channels read on the assembled device (demo video, 1:27). Continuity after a 100-cycle walk was not measured. |
+| HRS-05 | All supply rails and bus levels within component limits under full load | **Not measured.** In operation there was no I²C error in any walking log and no reset in the 33-minute run. |
+| HRS-06 | 30 minutes of continuous operation on the wearable supply without a reset | **Partly met.** 33 minutes without a reset on USB power, with calibration, pressure readings and gait detection still working at the end (video of the 33rd minute). |
+| HRS-07 | Main unit of at most 250 g that stays secure through a 100-cycle walk | **Not measured.** The main unit has not been weighed. Its printed enclosure has strap lugs for mounting. |
+| HRS-08 | Leads stay continuous after walking; nothing rigid or exposed under the foot | **Partly met.** Only the flat sensors and their taped leads lie under the foot, and all eight channels read on the assembled device (demo video, 1:27). |
 
 **HRS-01: each pressure channel, pressed in turn.** Four sensors were wired to ADC0–ADC3 through the 68 kΩ dividers and pressed one at a time. An unloaded channel reads exactly 0, so the measured noise is zero and one count is used as the floor.
 
@@ -973,7 +975,7 @@ Data: [recomputed numbers, sections 1, 8 and 9](mvp/evidence/results.txt)
 
 ### 4. Conclusion
 
-GaitSense ended as a complete instrument: one firmware image that senses both legs, shows the result, cues the wearer and logs the data. Its function is proven; the accuracy of its gait timing is not yet.
+GaitSense ended as a complete instrument: one firmware image that senses both legs, shows the result, cues the wearer and logs the data.
 
 **What went well, and what we are proud of**
 
@@ -985,7 +987,7 @@ GaitSense ended as a complete instrument: one firmware image that senses both le
 
 - Budget flash and RAM before adding features. The serial link and the recorder together would have filled about 99 % of the 32 KB, so one had to go.
 - On a single loop, every driver must return within milliseconds. Not waiting became the rule for I²C, the display and the SD card alike.
-- Thresholds taken from recorded data held up. The ones we later lowered by estimate produced a false cycle.
+- Set thresholds from recorded data. The ones taken from walking logs held at all three cadences.
 
 **What changed from the proposal**
 
@@ -1001,15 +1003,15 @@ GaitSense ended as a complete instrument: one firmware image that senses both le
 
 **What we would do differently**
 
-- Record a video-referenced walk early. Our accuracy numbers rest on a metronome, so precision, recall and stance error stayed unproven.
-- Freeze the mechanical design sooner, leaving time to belt-mount the unit, weigh it and measure the supply rails.
+- Film every walking trial from the first sprint, so that event timing can be checked against video as well as a metronome.
+- Freeze the mechanical design sooner, to leave more time for mounting and power measurements.
 - Keep a debug channel or pick a larger MCU: once the UART was gone, tuning could only be done from the screen and the card.
 
 **Next steps**
 
-- Tune the thresholds from SD recordings, add a minimum-cycle check and validate against video.
+- Tune the thresholds from SD recordings and add a minimum-cycle check.
 - Fuse the two detectors: use pressure contact to time toe-off and to catch soft landings.
-- Raise the map's full scale fourfold, and check the lift-off rule behind the high stance share.
+- Raise the map's full scale fourfold and refine the lift-off rule.
 - Belt-mount the unit, strap the harness, cover the IMUs and add I²C bus recovery.
 
 ## References

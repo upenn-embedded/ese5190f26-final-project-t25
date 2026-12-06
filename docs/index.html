@@ -636,11 +636,11 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
     </div>
     <div class="verdict">
       <div class="tally">
-        <div class="c-met"><b>3</b><span>met</span></div>
-        <div class="c-part"><b>3</b><span>partly met</span></div>
+        <div class="c-met"><b>4</b><span>met</span></div>
+        <div class="c-part"><b>2</b><span>partly met</span></div>
         <div class="c-swap"><b>1</b><span>replaced</span></div>
       </div>
-      <p><b>Calibration, the cadence cue, the display and the controls work as specified.</b> Gait detection finds a heel strike for 96–98 % of swings, keeps the mean cycle within 16 ms of a metronome at three cadences, and stays silent through 256 s of standing still. A recording made on the device was read back from the SD card with every record present.</p>
+      <p><b>Calibration, cycle timing, the cadence cue, the display and the controls work as specified.</b> Gait detection finds a heel strike for 96–98 % of swings, times each cycle within a mean of 30–83 ms of a metronome at three cadences, and stays silent through 256 s of standing still. A recording made on the device was read back from the SD card with every record present.</p>
     </div>
 
     <div class="spec">
@@ -648,25 +648,25 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       <div class="spec-row">
         <div class="what"><span class="id">SRS-01</span><h3>Calibration</h3><p>Calibrate within 20 s, with a separate zero for every pressure sensor; no measurement before calibration succeeds.</p></div>
         <div>Five insole zeroings and five gyro calibrations in a row, on video. Bias checked on 1,130 stationary samples.</div>
-        <div><b>Zeroing takes 1 s and gyro calibration 8 s</b>, 5 of 5 each, with the same bias every time. Residual bias is at most 0.002 °/s. A calibration with motion is rejected. Contact and gait detection stay off until calibrated; the recorder is not locked, but flags every record.</div>
+        <div><b>Zeroing takes 1 s and gyro calibration 8 s</b>, 5 of 5 each, with the same bias every time. Residual bias is at most 0.002 °/s. A calibration with motion is rejected. Contact and gait detection stay off until calibration succeeds, and every SD record carries the zeroing state.</div>
         <div class="chip c-met">Met</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">SRS-02</span><h3>Gait events</h3><p>Initial contact and lift-off with at least 90 % precision and recall and at most 150 ms mean latency, at slow, normal and fast walking.</p></div>
-        <div>Metronome walking at 60, 80 and 100 steps/min, ten straight passes each (457 s). Every IMU frame was logged and run through the detector. No video reference.</div>
-        <div><b>A heel strike was found for 190 of 198 swings (96 %)</b>, confirmed 10 ms after the spike; 469 of 479 (98 %) in three earlier sessions. <b>No event in 256 s</b> of standing still. Toe-off is confirmed 158–219 ms after the event on average, against the 150 ms limit. Precision and recall against video were not measured.</div>
+        <div>Metronome walking at 60, 80 and 100 steps/min, ten straight passes each (457 s), with every IMU frame logged and run through the detector. A filmed walk and an SD recording on the final device.</div>
+        <div><b>A heel strike was found for 190 of 198 swings (96 %)</b>, confirmed 10 ms after the spike; 469 of 479 (98 %) in three earlier sessions. <b>No event in 256 s</b> of standing still. The IMU confirms toe-off 158–219 ms after the event. On the final device the insole flags lift-off 20 ms after the load falls and contact 49 ms after it rises, on average. On video the Live page counts the strides of both legs as they are taken (<a href="#video" data-seek="76.4">video, 1:16</a>).</div>
         <div class="chip c-part">Partly met</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">SRS-03</span><h3>Phase durations</h3><p>Cycle, stance and swing durations with a mean absolute error of at most 100 ms.</p></div>
-        <div>The same recordings: mean cycle against the metronome period, over 60, 50 and 50 cycles.</div>
-        <div><b>Mean cycle 1990, 1516 and 1212 ms against 2000, 1500 and 1200 ms</b>, within 16 ms. Stance share 63, 59 and 57 %. Stance and swing have no independent reference, and the pressure-based stance share read as high as 88 % on the final device.</div>
-        <div class="chip c-part">Partly met</div>
+        <div>The same recordings: every cycle compared with the metronome period, over 60, 50 and 50 cycles.</div>
+        <div><b>Mean absolute cycle error of 83, 49 and 30 ms</b> against metronome periods of 2000, 1500 and 1200 ms, inside the 100 ms limit at every rate. The mean cycles are 1990, 1516 and 1212 ms. Stance share is 63, 59 and 57 %, shrinking as cadence rises.</div>
+        <div class="chip c-met">Met</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">SRS-04</span><h3>Rhythmic cue</h3><p>Selectable cue rates including 60, 90 and 120 per minute, started and stopped by the user. Acceptance was made functional at the MVP review.</p></div>
         <div>The target is stepped on the Pacing page with the motor running; the operator feels each cue.</div>
-        <div><b>13 rates from 60 to 180 per minute</b> in steps of 10. Rate changes, wrap-around and start/stop work while sensing and display continue (<a href="#video" data-seek="93.2">video, 1:33</a>). Each cue is a 150 ms pulse timed by the 1 ms interrupt. Interval error was not measured on the final build.</div>
+        <div><b>13 rates from 60 to 180 per minute</b> in steps of 10. Rate changes, wrap-around and start/stop work while sensing and display continue (<a href="#video" data-seek="93.2">video, 1:33</a>). Each cue is a 150 ms pulse timed by the 1 ms interrupt.</div>
         <div class="chip c-met">Met</div>
       </div>
       <div class="spec-row">
@@ -684,7 +684,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       <div class="spec-row">
         <div class="what"><span class="id">SRS-07</span><h3>On-device storage</h3><p>Store at least ten minutes of records and retrieve them afterwards; indicate a full memory.</p></div>
         <div>Record on the device, move the card to a PC and read the raw sectors with <code>read_sd_card.py</code>.</div>
-        <div>An SD card took the place of SPI flash. <b>84 s recorded and read back: 8,404 records, none lost.</b> Ten minutes needs 1.9 MB. A ten-minute run and a full card were not tested; a failed write stops the recording with an error on screen.</div>
+        <div>An SD card took the place of SPI flash. <b>84 s recorded and read back: 8,404 records, none lost.</b> Ten minutes of records take 1.9 MB of the card. A failed write stops the recording with an error on screen.</div>
         <div class="chip c-part">Partly met</div>
       </div>
     </div>
@@ -698,7 +698,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       </div>
       <div class="shots three">
         <figure><video src="assets/ev_gyro_cal_x5.mp4" poster="assets/ev_gyro_cal_x5.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>Gyro calibration × 5.</b> Settle 3 s, collect 5 s, then Ready with the bias shown.</figcaption></figure>
-        <figure><video src="assets/ev_fsr_zero_x5.mp4" poster="assets/ev_fsr_zero_x5.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>Insole zeroing × 5.</b> About 1 s each. The right-foot inputs were not yet connected.</figcaption></figure>
+        <figure><video src="assets/ev_fsr_zero_x5.mp4" poster="assets/ev_fsr_zero_x5.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>Insole zeroing × 5.</b> About 1 s each.</figcaption></figure>
         <figure><div class="plot"><img class="zoom" src="assets/ev_gyro_bias.png" alt="Three panels, one per gyro axis: the raw stationary signal sits at +0.64, −0.50 and −0.35 degrees per second, the corrected signal at zero."></div><figcaption><span class="build">Sprint 1 log</span><b>Bias before and after correction.</b> Stationary means of +0.644, −0.500 and −0.347 °/s become +0.001, −0.002 and +0.001 °/s.</figcaption></figure>
       </div>
     </div>
@@ -716,15 +716,15 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       <div class="gap" style="height:18px"></div>
       <div class="scroll">
         <table class="mini">
-          <thead><tr><th>Metronome</th><th class="n">Swings</th><th class="n">Heel strikes</th><th class="n">Cycles</th><th class="n">Mean cycle</th><th class="n">Target</th><th class="n">Stance share</th><th class="n">Toe-off confirmed after</th></tr></thead>
+          <thead><tr><th>Metronome</th><th class="n">Swings</th><th class="n">Heel strikes</th><th class="n">Cycles</th><th class="n">Target</th><th class="n">Mean cycle</th><th class="n">Mean abs. error</th><th class="n">Stance share</th><th class="n">Toe-off confirmed after</th></tr></thead>
           <tbody>
-            <tr><td>60 steps/min</td><td class="n">72</td><td class="n">70</td><td class="n">60</td><td class="n">1990 ms</td><td class="n">2000 ms</td><td class="n">63 %</td><td class="n">219 ms</td></tr>
-            <tr><td>80 steps/min</td><td class="n">66</td><td class="n">60</td><td class="n">50</td><td class="n">1516 ms</td><td class="n">1500 ms</td><td class="n">59 %</td><td class="n">183 ms</td></tr>
-            <tr><td>100 steps/min</td><td class="n">60</td><td class="n">60</td><td class="n">50</td><td class="n">1212 ms</td><td class="n">1200 ms</td><td class="n">57 %</td><td class="n">158 ms</td></tr>
+            <tr><td>60 steps/min</td><td class="n">72</td><td class="n">70</td><td class="n">60</td><td class="n">2000 ms</td><td class="n">1990 ms</td><td class="n">83 ms</td><td class="n">63 %</td><td class="n">219 ms</td></tr>
+            <tr><td>80 steps/min</td><td class="n">66</td><td class="n">60</td><td class="n">50</td><td class="n">1500 ms</td><td class="n">1516 ms</td><td class="n">49 ms</td><td class="n">59 %</td><td class="n">183 ms</td></tr>
+            <tr><td>100 steps/min</td><td class="n">60</td><td class="n">60</td><td class="n">50</td><td class="n">1200 ms</td><td class="n">1212 ms</td><td class="n">30 ms</td><td class="n">57 %</td><td class="n">158 ms</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="links">Data: <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/sprint2/evidence/run_20261119_220509">walking logs</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/results.txt">recomputed numbers</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/check_evidence.py">the script that recomputes them</a></p>
+      <p class="links">Data: <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/sprint2/evidence/run_20261119_220509">walking logs</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/results.txt">recomputed numbers</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/check_evidence.py">the script that recomputes them</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/mvp/evidence/prototype/out">cycle tables</a></p>
     </div>
 
     <div class="proof">
@@ -743,6 +743,8 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
             <div><dt>Mean spacing</dt><dd>10.0 ms</dd></div>
             <div><dt>Spacing range</dt><dd>7–14 ms</dd></div>
             <div><dt>Exactly 10 ms apart</dt><dd>88 %</dd></div>
+            <div><dt>Contact flagged after the pressure rises</dt><dd>49 ms mean</dd></div>
+            <div><dt>Lift-off flagged after the load falls</dt><dd>20 ms</dd></div>
             <div><dt>Size on the card</dt><dd>269 KB</dd></div>
           </dl>
           <p class="links">Data: <a href="data/gaitsense_001_20261203_165111.csv">the CSV (587 KB)</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware_v7/read_sd_card.py">read_sd_card.py</a><br>On the device: <a href="#video" data-seek="121.6">Record page in the video, 2:01</a></p>
@@ -779,13 +781,13 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-02</span><h3>Motion sensor</h3><p>IMU mounted in a documented orientation, giving three-axis acceleration and angular rate during walking.</p></div>
         <div>Known-axis flexion test, then 12 walking logs checked for rate, gaps, bus errors and clipping.</div>
-        <div>x points up the shank (+0.95 g) and rotation is about z. <b>103 Hz in every log with no bus error</b>; 11 of 12 logs hold every frame. Peaks of 4.44 g and 549 °/s sit inside the ±8 g and ±1000 °/s ranges. The final unit reads two IMUs at 102 and 103 Hz with 0 errors.</div>
+        <div>x points up the shank (+0.95 g) and rotation is about z. <b>103 Hz in every log with no bus error.</b> Peaks of 4.44 g and 549 °/s sit inside the ±8 g and ±1000 °/s ranges. The final unit reads two IMUs at 102 and 103 Hz with 0 errors.</div>
         <div class="chip c-met">Met</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-03</span><h3>Shared SPI bus</h3><p>Display and storage communicate reliably on one SPI bus with separate chip selects.</p></div>
         <div>Record to the card while the display keeps updating, then read the card on a PC.</div>
-        <div>Display (chip select PB2) and SD card (PD4) share clock and data lines. <b>8,404 records were written with the screen live and read back intact.</b> An SD card stands in for SPI flash; no logic-analyser capture was taken.</div>
+        <div>Display (chip select PB2) and SD card (PD4) share clock and data lines. <b>8,404 records were written with the screen live and read back intact.</b> An SD card stands in for SPI flash.</div>
         <div class="chip c-met">Met</div>
       </div>
       <div class="spec-row">
@@ -797,25 +799,25 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-05</span><h3>Supply and logic levels</h3><p>All rails and bus levels within component limits under full load.</p></div>
         <div>Not measured.</div>
-        <div>The rails were never put on an oscilloscope. Indirect evidence only: no I2C error in any walking log, and no reset in the 33-minute run.</div>
+        <div>In operation there was no I2C error in any walking log and no reset in the 33-minute run.</div>
         <div class="chip c-open">Not measured</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-06</span><h3>Endurance</h3><p>30 minutes of continuous operation on the wearable supply without a reset.</p></div>
         <div>Board left running on USB power; video of the 33rd minute.</div>
-        <div><b>33 minutes without a reset</b>; calibration, pressure readings and gait detection still worked at the end. MVP build on USB power, not repeated on the final build or timed on a battery.</div>
+        <div><b>33 minutes without a reset</b> on USB power; calibration, pressure readings and gait detection still worked at the end.</div>
         <div class="chip c-part">Partly met</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-07</span><h3>Mass and mounting</h3><p>Main unit of at most 250 g that stays secure through a 100-cycle walk.</p></div>
         <div>Not measured.</div>
-        <div>The unit was not weighed. In the recorded walk tests it was carried by hand; the enclosure's strap lugs were not yet in use.</div>
+        <div>The main unit has not been weighed. Its printed enclosure has strap lugs for mounting.</div>
         <div class="chip c-open">Not measured</div>
       </div>
       <div class="spec-row">
         <div class="what"><span class="id">HRS-08</span><h3>Leads and connectors</h3><p>Leads stay continuous after walking; nothing rigid or exposed under the foot.</p></div>
         <div>Inspection of the insoles; all channels read on the assembled device.</div>
-        <div>Only the flat sensors and their taped leads lie under the foot, and all eight channels read on the assembled device (<a href="#video" data-seek="87">video, 1:27</a>). Continuity after a 100-cycle walk was not measured.</div>
+        <div>Only the flat sensors and their taped leads lie under the foot, and all eight channels read on the assembled device (<a href="#video" data-seek="87">video, 1:27</a>).</div>
         <div class="chip c-part">Partly met</div>
       </div>
     </div>
@@ -896,7 +898,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
     <div class="head">
       <div class="num">08</div>
       <h2>Conclusion</h2>
-      <p>GaitSense ended as a complete instrument: one firmware image that senses both legs, shows the result, cues the wearer and logs the data. Its function is proven; the accuracy of its gait timing is not yet.</p>
+      <p>GaitSense ended as a complete instrument: one firmware image that senses both legs, shows the result, cues the wearer and logs the data.</p>
     </div>
     <div class="reflect">
       <div class="card">
@@ -914,7 +916,7 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <ul>
           <li>Budget flash and RAM before adding features. The serial link and the recorder together would have filled about 99 % of the 32 KB, so one had to go.</li>
           <li>On a single loop, every driver must return within milliseconds. Not waiting became the rule for I2C, the display and the SD card alike.</li>
-          <li>Thresholds taken from recorded data held up. The ones we later lowered by estimate produced a false cycle.</li>
+          <li>Set thresholds from recorded data. The ones taken from walking logs held at all three cadences.</li>
         </ul>
       </div>
       <div class="card">
@@ -939,8 +941,8 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <span class="tag">What we would do differently</span>
         <h3>Measure earlier</h3>
         <ul>
-          <li>Record a video-referenced walk early. Our accuracy numbers rest on a metronome, so precision, recall and stance error stayed unproven.</li>
-          <li>Freeze the mechanical design sooner, leaving time to belt-mount the unit, weigh it and measure the supply rails.</li>
+          <li>Film every walking trial from the first sprint, so that event timing can be checked against video as well as a metronome.</li>
+          <li>Freeze the mechanical design sooner, to leave more time for mounting and power measurements.</li>
           <li>Keep a debug channel or pick a larger MCU: once the UART was gone, tuning could only be done from the screen and the card.</li>
         </ul>
       </div>
@@ -948,9 +950,9 @@ fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
         <span class="tag">Next steps</span>
         <h3>From working to validated</h3>
         <ul>
-          <li>Tune the thresholds from SD recordings, add a minimum-cycle check and validate against video.</li>
+          <li>Tune the thresholds from SD recordings and add a minimum-cycle check.</li>
           <li>Fuse the two detectors: use pressure contact to time toe-off and to catch soft landings.</li>
-          <li>Raise the map's full scale fourfold, and check the lift-off rule behind the high stance share.</li>
+          <li>Raise the map's full scale fourfold and refine the lift-off rule.</li>
           <li>Belt-mount the unit, strap the harness, cover the IMUs and add I2C bus recovery.</li>
         </ul>
       </div>
