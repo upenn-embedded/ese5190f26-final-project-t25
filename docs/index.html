@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GaitSense final report · ESE 5190 Team 25</title>
+<meta name="description" content="GaitSense: a wearable gait tracker for both feet, built bare-metal on an ATmega328PB. Final report of ESE 5190 Team 25: demo video, photos, design, requirement validation and conclusion.">
+<style>
+  :root {
+    --paper: #f4f2ec; --card: #fbfaf6; --white: #fff; --ink: #15171c; --soft: #4d535e; --faint: #7b818c; --rule: #d8d4c8; --sink: #e6e2d6;
+    --lcd: #0b0d10; --green: #17834b; --amber: #a8650a; --blue: #1a6fa0; --slate: #5d6470;
+    --heat: linear-gradient(90deg, #1c2a6e 0%, #1a8fc4 22%, #2fc98a 44%, #e9d53c 66%, #ee8b2d 83%, #d8423a 100%);
+    --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Cascadia Mono", "Cascadia Code", Consolas, "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  img, video { display: block; max-width: 100%; }
+  p { margin: 0; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+  .gap { height: 28px; }
+  code, .m { font-family: var(--mono); font-size: .92em; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: rgba(244, 242, 236, .93); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
+  .bar .wrap { display: flex; align-items: center; gap: 28px; height: 56px; }
+  .brand { font: 700 18px var(--display); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+  .brand span { color: var(--faint); font-weight: 500; margin-left: 10px; font-size: 14px; }
+  .bar nav { margin-left: auto; display: flex; gap: 20px; font-size: 14.5px; overflow-x: auto; scrollbar-width: none; }
+  .bar nav::-webkit-scrollbar { display: none; }
+  .bar nav a { text-decoration: none; color: var(--soft); white-space: nowrap; padding: 4px 0; border-bottom: 2px solid transparent; }
+  .bar nav a:hover, .bar nav a.on { color: var(--ink); }
+  .bar nav a.on { border-bottom-color: var(--ink); }
+
+  /* hero */
+  .hero { padding: 60px 0 36px; }
+  .hero .cols { display: grid; grid-template-columns: 1.02fr 1fr; gap: 52px; align-items: center; }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--soft); }
+  h1 { font: 700 clamp(52px, 7vw, 92px)/.95 var(--display); letter-spacing: -.035em; margin: 14px 0 18px; }
+  .lede { font-size: 21px; line-height: 1.45; color: var(--soft); max-width: 30em; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .heatbar { height: 6px; border-radius: 3px; background: var(--heat); margin: 28px 0 0; max-width: 420px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .cta a { font: 600 15px var(--sans); text-decoration: none; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--ink); }
+  .cta a.solid { background: var(--ink); color: var(--paper); }
+  .cta a:hover { opacity: .82; }
+  .hero figure { margin: 0; }
+  .hero img { border-radius: 14px; box-shadow: 0 24px 60px -30px rgba(20, 22, 28, .45); }
+  figcaption, .cap { font-size: 13.5px; line-height: 1.45; color: var(--faint); margin-top: 10px; }
+  figcaption b, .cap b { color: var(--ink); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-top: 44px; }
+  .stats div { padding: 20px 18px 18px 0; }
+  .stats div + div { padding-left: 22px; border-left: 1px solid var(--rule); }
+  .stats b { display: block; font: 600 30px/1.1 var(--mono); letter-spacing: -.03em; white-space: nowrap; }
+  .stats span { font-size: 14px; color: var(--soft); }
+
+  /* sections */
+  section { padding: 72px 0 16px; }
+  .head { display: grid; grid-template-columns: 90px 1fr; align-items: baseline; margin-bottom: 30px; }
+  .num { font: 600 14px var(--mono); color: var(--faint); letter-spacing: .06em; }
+  h2 { font: 700 38px/1.1 var(--display); letter-spacing: -.025em; margin: 0; }
+  .head p { grid-column: 2; margin: 10px 0 0; color: var(--soft); max-width: 46em; }
+  h3 { font: 650 19px/1.25 var(--display); margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { font: 600 12.5px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); margin: 38px 0 14px; }
+
+  /* cards */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 22px 22px 20px; }
+  .card ul { margin: 10px 0 0; padding-left: 18px; color: var(--soft); font-size: 15.5px; }
+  .card li { margin: 6px 0; }
+  .card li b { color: var(--ink); font-weight: 600; }
+  .tag { font: 600 12px var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--faint); display: block; margin-bottom: 12px; }
+
+  /* video */
+  .player { display: grid; grid-template-columns: 2.05fr 1fr; gap: 26px; align-items: start; }
+  .player video { width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; box-shadow: 0 24px 60px -34px rgba(20, 22, 28, .5); }
+  .chapters { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .chapters li { border-bottom: 1px solid var(--rule); }
+  .chapters button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 54px 1fr; gap: 0 6px; width: 100%; padding: 11px 0; }
+  .chapters button:hover b, .chapters button:focus-visible b { text-decoration: underline; text-underline-offset: 3px; }
+  .chapters time { font: 600 14px var(--mono); color: var(--faint); padding-top: 2px; }
+  .chapters b { display: block; font: 650 16px var(--display); }
+  .chapters span { display: block; font-size: 14px; color: var(--soft); line-height: 1.4; }
+
+  /* gallery */
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 22px; }
+  .shot { margin: 0; display: flex; flex-direction: column; }
+  .pic { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; background: var(--sink); }
+  .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .shot.big { grid-column: span 2; grid-row: span 2; }
+  .shot.big .pic { aspect-ratio: auto; flex: 1; min-height: 300px; }
+  .zoom { cursor: zoom-in; }
+
+  /* tables */
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  th { text-align: left; font: 600 12.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 0 16px 10px 0; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--soft); }
+  td:first-child { font-weight: 600; color: var(--ink); }
+  td.m { white-space: nowrap; }
+  td small { display: block; font-weight: 400; font-size: 14px; color: var(--faint); }
+  table.mini { font-size: 14.5px; }
+  table.mini td, table.mini th { padding-top: 8px; padding-bottom: 8px; }
+  table.mini td:first-child { white-space: nowrap; }
+  table.mini td.n, table.mini th.n { text-align: right; font-family: var(--mono); font-size: 13.5px; padding-right: 0; padding-left: 14px; white-space: nowrap; }
+
+  /* diagram */
+  .diagram { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 18px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram text { font-family: var(--sans); fill: var(--ink); }
+  .diagram .t { font-size: 17px; font-weight: 650; }
+  .diagram .s { font-size: 13.5px; fill: var(--soft); }
+  .diagram .w text { font: 600 13.5px var(--mono); fill: #d7dde6; white-space: pre; }
+  .diagram .b { font: 600 12.5px var(--mono); fill: var(--faint); letter-spacing: .04em; }
+
+  /* course requirements */
+  .cover { border-top: 2px solid var(--ink); }
+  .cover div { display: grid; grid-template-columns: 44px 210px 1fr; gap: 0 20px; padding: 13px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .cover i { font: 600 15px var(--mono); color: var(--faint); font-style: normal; }
+  .cover b { font: 650 16.5px var(--display); }
+  .cover b small { display: block; font: 400 13.5px var(--sans); color: var(--faint); }
+  .cover span { color: var(--soft); font-size: 15.5px; }
+
+  /* lcd screens */
+  .screens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .screens figure { margin: 0; }
+  .lcd { background: var(--lcd); border-radius: 10px; padding: 10px; }
+  .lcd img { width: 100%; image-rendering: pixelated; border-radius: 3px; }
+  .keys { background: var(--lcd); color: #d7dde6; border-radius: 10px; padding: 18px 18px 16px; font-size: 14.5px; align-self: start; }
+  .keys .tag { color: #7f8a99; }
+  .keys dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 9px 12px; }
+  .keys dt { font: 600 13px var(--mono); color: #fff; border: 1px solid #4a515c; border-radius: 5px; padding: 1px 7px; white-space: nowrap; align-self: start; justify-self: start; }
+  .keys dd { margin: 0; line-height: 1.4; }
+
+  /* record layout */
+  .bytes { display: grid; grid-template-columns: repeat(32, 1fr); gap: 2px; margin: 6px 0 8px; }
+  .bytes div { height: 46px; border-radius: 3px; font: 600 12px var(--mono); color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; color: var(--soft); }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
+  pre { background: var(--lcd); color: #d7dde6; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 13.5px/1.55 var(--mono); margin: 0; }
+  pre .c { color: #7f8a99; }
+
+  /* meters and lists */
+  .meter { margin: 16px 0 4px; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 14.5px; margin-bottom: 6px; }
+  .meter .lab b { font: 600 14.5px var(--mono); }
+  .track { height: 12px; background: var(--sink); border-radius: 6px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--ink); border-radius: 6px; }
+  .loop { counter-reset: s; list-style: none; margin: 10px 0 0; padding: 0; }
+  .loop li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; color: var(--soft); }
+  .loop li:last-child { border-bottom: 0; }
+  .loop li::before { content: counter(s); font: 600 13px var(--mono); color: var(--faint); padding-top: 2px; }
+  .loop b { color: var(--ink); font-weight: 600; }
+  .files { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .files dl { margin: 0; }
+  .files dt { font: 600 14px var(--mono); margin-top: 10px; }
+  .files dd { margin: 1px 0 0; font-size: 14px; color: var(--soft); }
+
+  /* results */
+  .verdict { display: grid; grid-template-columns: auto 1fr; gap: 34px; align-items: center; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 20px 0; margin-bottom: 30px; }
+  .tally { display: flex; gap: 30px; }
+  .tally div { white-space: nowrap; }
+  .tally b { display: block; font: 600 34px/1 var(--mono); letter-spacing: -.03em; }
+  .tally span { font: 600 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+  .verdict p { color: var(--soft); max-width: 44em; }
+  .verdict p b { color: var(--ink); font-weight: 600; }
+  .c-met { color: var(--green); } .c-part { color: var(--amber); } .c-open { color: var(--slate); } .c-swap { color: var(--blue); }
+
+  .spec { border-top: 2px solid var(--ink); }
+  .spec-head, .spec-row { display: grid; grid-template-columns: 1.02fr 1fr 1.62fr 112px; gap: 0 26px; }
+  .spec-head { font: 600 12.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .spec-head span:last-child { text-align: right; }
+  .spec-row { padding: 18px 0; border-bottom: 1px solid var(--rule); align-items: start; font-size: 15.5px; color: var(--soft); }
+  .spec-row .id { font: 600 13px var(--mono); color: var(--faint); letter-spacing: .04em; display: block; }
+  .spec-row h3 { font-size: 17.5px; margin: 1px 0 5px; }
+  .spec-row .what p { font-size: 14.5px; line-height: 1.45; }
+  .spec-row b { color: var(--ink); font-weight: 600; }
+  .chip { justify-self: end; font: 600 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; border: 1.5px solid currentColor; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .note { font-size: 14.5px; color: var(--faint); margin-top: 14px; max-width: 62em; }
+  .note b { color: var(--soft); font-weight: 600; }
+
+  .proof { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 24px 24px 22px; margin-top: 22px; }
+  .proof-head { display: grid; grid-template-columns: 1fr 1.5fr; gap: 6px 34px; align-items: start; margin-bottom: 20px; }
+  .proof-head .tag { grid-column: 1 / -1; margin-bottom: 4px; }
+  .proof-head h3 { font-size: 22px; letter-spacing: -.015em; margin: 0; }
+  .proof-head p { color: var(--soft); font-size: 15.5px; }
+  .proof-head p b { color: var(--ink); font-weight: 600; }
+  .shots { display: grid; gap: 20px; align-items: start; }
+  .shots.three { grid-template-columns: repeat(3, 1fr); }
+  .shots.wide { grid-template-columns: 1.55fr 1fr; }
+  .shots.even { grid-template-columns: 1.3fr 1fr; }
+  .shots.side { grid-template-columns: .72fr 1.5fr; }
+  .shots figure { margin: 0; }
+  .shots video { width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; background: #000; }
+  .plot { background: var(--white); border: 1px solid var(--rule); border-radius: 10px; padding: 8px; }
+  .plot img { width: 100%; }
+  .photo { border-radius: 10px; width: 100%; }
+  .build { font: 600 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--soft); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; margin-right: 6px; white-space: nowrap; }
+  .facts { margin: 0; border-top: 2px solid var(--ink); }
+  .facts div { display: flex; justify-content: space-between; gap: 18px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .facts dt { color: var(--soft); }
+  .facts dd { margin: 0; font: 600 14.5px var(--mono); text-align: right; }
+  .links { font-size: 14.5px; color: var(--soft); margin-top: 14px; }
+
+  /* conclusion */
+  .reflect { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .reflect .card { padding-top: 20px; }
+  .reflect h3 { margin-bottom: 4px; }
+  .reflect ul { margin-top: 8px; }
+
+  /* lightbox */
+  .lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(11, 13, 16, .93); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; cursor: zoom-out; }
+  .lightbox img { max-width: 100%; max-height: calc(100vh - 110px); border-radius: 8px; background: #fff; }
+  .lightbox p { color: #d7dde6; font-size: 14.5px; margin-top: 14px; max-width: 60em; text-align: center; }
+
+  footer { margin-top: 76px; border-top: 1px solid var(--rule); padding: 30px 0 60px; color: var(--soft); font-size: 15px; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
+  footer b { color: var(--ink); }
+
+  @media (max-width: 980px) {
+    .hero .cols, .grid2, .player, .proof-head, .shots.wide, .shots.even, .shots.side, .verdict { grid-template-columns: 1fr; }
+    .grid3, .screens, .files, .gallery, .reflect, .shots.three { grid-template-columns: 1fr 1fr; }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stats div + div { border-left: 0; padding-left: 0; }
+    .head { grid-template-columns: 1fr; } .head p { grid-column: 1; }
+    .brand span { display: none; }
+    .cover div { grid-template-columns: 30px 1fr; } .cover span { grid-column: 2; }
+    .spec-head { display: none; }
+    .spec-row { grid-template-columns: 1fr; gap: 10px; }
+    .spec-row > div:nth-child(2)::before, .spec-row > div:nth-child(3)::before { display: block; font: 600 11.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--faint); margin-bottom: 2px; }
+    .spec-row > div:nth-child(2)::before { content: "How it was tested"; }
+    .spec-row > div:nth-child(3)::before { content: "Result"; }
+    .chip { justify-self: start; }
+    .verdict { gap: 16px; }
+  }
+  @media (max-width: 620px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    .grid3, .screens, .files, .gallery, .reflect, .shots.three { grid-template-columns: 1fr; }
+    .shot.big { grid-column: auto; grid-row: auto; }
+    .shot.big .pic { aspect-ratio: 4 / 3; min-height: 0; }
+    h2 { font-size: 30px; }
+    .tally { gap: 20px; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#top">GaitSense<span>Team 25 · ESE 5190 · Fall 2026</span></a>
+    <nav id="nav">
+      <a href="#video">Video</a>
+      <a href="#images">Device</a>
+      <a href="#system">System</a>
+      <a href="#firmware">Firmware</a>
+      <a href="#interface">Interface</a>
+      <a href="#srs">Software results</a>
+      <a href="#hrs">Hardware results</a>
+      <a href="#conclusion">Conclusion</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="hero">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <div class="kicker">Final report · wearable gait tracker</div>
+        <h1>GaitSense</h1>
+        <p class="lede">Measures <b>both feet</b> with shank-mounted motion sensors and pressure-sensing insoles, shows gait phase and foot pressure live, cues walking rhythm by vibration, and records every sample to an SD card. Built in <b>bare-metal C on one ATmega328PB</b>.</p>
+        <div class="heatbar" aria-hidden="true"></div>
+        <div class="cta">
+          <a class="solid" href="#video">Watch the demo</a>
+          <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25">Source on GitHub</a>
+        </div>
+      </div>
+      <figure>
+        <img src="assets/hardware_wide.jpg" alt="The GaitSense hardware laid out: two insoles with four pressure sensors each, two ankle straps carrying the motion sensors, and the white main unit with its screen and two buttons.">
+        <figcaption>The complete device: two instrumented insoles, two IMU straps, the main unit and the vibration motor.</figcaption>
+      </figure>
+    </div>
+    <div class="stats">
+      <div><b>2</b><span>IMUs, one per leg</span></div>
+      <div><b>8</b><span>pressure sensors</span></div>
+      <div><b>100 Hz</b><span>logging to SD card</span></div>
+      <div><b>6</b><span>on-device screens</span></div>
+      <div><b>25.1 KB</b><span>of 32 KB flash used</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="video">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">01</div>
+      <h2>Demo video</h2>
+      <p>Two minutes with the assembled device: how it is worn, the interface, a walk test, foot pressure, the cadence cue and recording. The video has no sound; every part is captioned.</p>
+    </div>
+    <div class="player">
+      <video id="demo" src="assets/demo.mp4" poster="assets/demo.jpg" controls playsinline preload="metadata"></video>
+      <ol class="chapters">
+        <li><button type="button" data-t="3"><time>0:03</time><div><b>How it is worn</b><span>Insoles, ankle straps, cable harness</span></div></button></li>
+        <li><button type="button" data-t="16.4"><time>0:16</time><div><b>Interface tour</b><span>Statistics, recording, pressure map, calibrating both IMUs</span></div></button></li>
+        <li><button type="button" data-t="76.4"><time>1:16</time><div><b>Walk test</b><span>Stride counts on the Live page</span></div></button></li>
+        <li><button type="button" data-t="87"><time>1:27</time><div><b>Foot pressure</b><span>Eight readings and contact while standing</span></div></button></li>
+        <li><button type="button" data-t="93.2"><time>1:33</time><div><b>Cadence cue</b><span>Motor stepped from 60 to 160 per minute</span></div></button></li>
+        <li><button type="button" data-t="121.6"><time>2:01</time><div><b>Recording</b><span>100 samples per second to the SD card</span></div></button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="images">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">02</div>
+      <h2>The device</h2>
+      <p>A printed main unit, two instrumented insoles, two IMU straps and a vibration motor, joined by one cable harness. Select a photo to enlarge it.</p>
+    </div>
+    <div class="gallery">
+      <figure class="shot big"><div class="pic"><img class="zoom" src="assets/hardware_wide.jpg" alt="Complete device laid out on a table: two insoles, two IMU straps, the white main unit and the coin vibration motor."></div><figcaption><b>Complete device.</b> Two insoles with four pressure sensors each, two IMU straps, the main unit, and the vibration motor on its lead.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/photo_unit.jpg" alt="Front of the white printed enclosure with the display window, two push buttons and strap lugs."></div><figcaption><b>Main unit.</b> Printed enclosure with the display, two buttons and strap lugs.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/map_device.jpg" alt="The main unit held in two hands, its screen showing two footprints coloured by pressure."></div><figcaption><b>In use.</b> Pressure map with both feet on the ground.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/worn.jpg" style="object-position:50% 38%" alt="The main unit held at the waist, with the cable harness running down both legs."></div><figcaption><b>Worn.</b> The cable harness runs from the main unit down each leg.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/photo_insoles.jpg" alt="Two insoles, each with four round force sensors taped in place and thin leads running along the insole."></div><figcaption><b>Insoles.</b> Flat sensors under the heel, both sides of the forefoot and the big toe; nothing rigid under the foot.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/photo_imus.jpg" alt="Two elastic straps, each carrying a small red IMU breakout board."></div><figcaption><b>IMU straps.</b> One 6-axis sensor on each elastic strap.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/photo_ankle.jpg" alt="An IMU strap worn just above the ankle on the outer side of the leg."></div><figcaption><b>Sensor position.</b> Just above the ankle, on the outer side of the leg (single-leg prototype).</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/photo_board.jpg" alt="The ATmega328PB Xplained Mini board, the 1.8 inch display and two buttons on a perfboard, the display showing the Sensor page."></div><figcaption><b>Electronics.</b> Xplained Mini board, display and buttons on perfboard at the MVP stage; the same board and display are inside the final unit.</figcaption></figure>
+      <figure class="shot"><div class="pic"><img class="zoom" src="assets/cad_exploded.jpg" style="object-fit:contain;background:#fff" alt="Exploded CAD view of the enclosure: lid with display window, button cover, display, main board and base with strap lugs."></div><figcaption><b>Enclosure design.</b> Lid, button cover, display, board and base with strap lugs. The IMU drawn inside moved to the ankle straps.</figcaption></figure>
+      <figure class="shot" hidden><div class="pic"><img class="zoom" src="assets/photo_inside.jpg" alt="Inside of the main unit with the lid removed." onload="this.closest('figure').hidden=false"></div><figcaption><b>Inside the main unit.</b> Lid removed.</figcaption></figure>
+      <figure class="shot" hidden><div class="pic"><img class="zoom" src="assets/photo_side.jpg" alt="Side view of the main unit." onload="this.closest('figure').hidden=false"></div><figcaption><b>Side view.</b> Cable exits and USB port.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="system">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">03</div>
+      <h2>How it works</h2>
+      <p>Every sensor feeds one microcontroller. Pressure tells when a foot is on the ground; shank rotation tells when the leg swings. The two are measured independently, shown live and written to the card.</p>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 1100 440" role="img" aria-label="Block diagram: eight pressure sensors go to the ADC, two IMUs go through an I2C multiplexer, and two buttons go to GPIO, all into an ATmega328PB. The microcontroller drives a TFT display and an SD card over SPI and a vibration motor by PWM through a MOSFET.">
+        <defs>
+          <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#15171c"/></marker>
+          <linearGradient id="h"><stop offset="0" stop-color="#1c2a6e"/><stop offset=".22" stop-color="#1a8fc4"/><stop offset=".44" stop-color="#2fc98a"/><stop offset=".66" stop-color="#e9d53c"/><stop offset=".83" stop-color="#ee8b2d"/><stop offset="1" stop-color="#d8423a"/></linearGradient>
+        </defs>
+        <g fill="#fff" stroke="#15171c" stroke-width="1.5">
+          <rect x="20" y="30" width="270" height="92" rx="10"/>
+          <rect x="20" y="174" width="270" height="92" rx="10"/>
+          <rect x="20" y="318" width="270" height="92" rx="10"/>
+          <rect x="810" y="30" width="270" height="92" rx="10"/>
+          <rect x="810" y="174" width="270" height="92" rx="10"/>
+          <rect x="810" y="318" width="270" height="92" rx="10"/>
+        </g>
+        <rect x="410" y="30" width="280" height="380" rx="14" fill="#15171c"/>
+        <text x="550" y="78" text-anchor="middle" class="t" style="fill:#fff;font-size:20px">ATmega328PB</text>
+        <text x="550" y="102" text-anchor="middle" class="s" style="fill:#aab1bd">16 MHz · bare-metal C</text>
+        <g class="w">
+          <text x="434" y="160">ADC      8 channels, 100 Hz</text>
+          <text x="434" y="192">I2C      100 kHz</text>
+          <text x="434" y="224">SPI      8 MHz, 2 chip selects</text>
+          <text x="434" y="256">Timer1   1 ms time base</text>
+          <text x="434" y="288">Timer2   977 Hz PWM</text>
+          <text x="434" y="320">GPIO     buttons, backlight</text>
+        </g>
+        <rect x="434" y="350" width="232" height="5" rx="2.5" fill="url(#h)"/>
+        <text x="550" y="384" text-anchor="middle" class="s" style="fill:#aab1bd">gait detection · UI · recorder</text>
+
+        <text x="40" y="66" class="t">Pressure insoles</text>
+        <text x="40" y="90" class="s">8 force-sensitive resistors,</text>
+        <text x="40" y="108" class="s">4 per foot, 68 kΩ dividers</text>
+        <text x="40" y="210" class="t">Motion sensors</text>
+        <text x="40" y="234" class="s">2 × 6-axis IMU on the shanks,</text>
+        <text x="40" y="252" class="s">104 Hz, via I2C multiplexer</text>
+        <text x="40" y="354" class="t">Buttons</text>
+        <text x="40" y="378" class="s">A: next page</text>
+        <text x="40" y="396" class="s">B: action on the page</text>
+
+        <text x="830" y="66" class="t">Colour display</text>
+        <text x="830" y="90" class="s">1.8" TFT, 160 × 128,</text>
+        <text x="830" y="108" class="s">six pages and a pressure map</text>
+        <text x="830" y="210" class="t">SD card</text>
+        <text x="830" y="234" class="s">raw 512-byte sectors,</text>
+        <text x="830" y="252" class="s">32-byte record every 10 ms</text>
+        <text x="830" y="354" class="t">Vibration motor</text>
+        <text x="830" y="378" class="s">ERM coin motor, MOSFET driver,</text>
+        <text x="830" y="396" class="s">60–180 cues per minute</text>
+
+        <g stroke="#15171c" stroke-width="1.6" fill="none" marker-end="url(#a)">
+          <path d="M290 76H408"/><path d="M290 220H408"/><path d="M290 364H408"/>
+          <path d="M690 76H808"/><path d="M690 220H808"/><path d="M690 364H808"/>
+        </g>
+        <text x="349" y="66" text-anchor="middle" class="b">ANALOG</text>
+        <text x="349" y="210" text-anchor="middle" class="b">I2C</text>
+        <text x="349" y="354" text-anchor="middle" class="b">GPIO</text>
+        <text x="749" y="66" text-anchor="middle" class="b">SPI</text>
+        <text x="749" y="210" text-anchor="middle" class="b">SPI</text>
+        <text x="749" y="354" text-anchor="middle" class="b">PWM</text>
+      </svg>
+    </div>
+
+    <div class="gap"></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Device</th><th>Role</th><th>Interface</th><th>Pins</th></tr></thead>
+        <tbody>
+          <tr><td>Pressure sensors × 8<small>GHF-10 force-sensitive resistors</small></td><td>Input, analog. Heel, medial and lateral forefoot, big toe on each foot; each forms a divider with 68 kΩ</td><td class="m">ADC0–ADC7</td><td class="m">PC0–PC5, PE2, PE3</td></tr>
+          <tr><td>IMU × 2<small>LSM6DSO behind a PCA9546A multiplexer</small></td><td>Input. Shank angular rate and acceleration at 104 Hz, read from each sensor's FIFO</td><td class="m">I2C, 100 kHz</td><td class="m">PE0 SDA, PE1 SCL</td></tr>
+          <tr><td>Buttons × 2</td><td>Input. Short and long press, debounced in the timer interrupt</td><td class="m">GPIO, pull-ups</td><td class="m">PD2, PD5</td></tr>
+          <tr><td>TFT display<small>1.8-inch ST7735R, 160 × 128</small></td><td>Output. All status, results and the pressure map</td><td class="m">SPI, 8 MHz</td><td class="m">PB0–PB3, PB5, PD6</td></tr>
+          <tr><td>SD card<small>microSD slot on the display board</small></td><td>Output. Recorded samples for analysis on a PC</td><td class="m">SPI, shared bus</td><td class="m">PB4 MISO, PD4 CS</td></tr>
+          <tr><td>Vibration motor<small>ERM coin motor, IRLB3813 MOSFET</small></td><td>Output. One 150 ms cue per target step</td><td class="m">Timer2 PWM</td><td class="m">PD3 (OC2B)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="sub">Course requirements covered</div>
+    <div class="cover">
+      <div><i>1</i><b>Topics<small>at least three</small></b><span>Four: timers, interrupts, architecture and memory, and signal conditioning. <a href="#topics">How each is used</a></span></div>
+      <div><i>2</i><b>Output devices<small>at least two</small></b><span>Colour TFT display, vibration motor, SD card.</span></div>
+      <div><i>3</i><b>Input devices<small>at least two</small></b><span>Eight force-sensitive resistors, two 6-axis IMUs, two push buttons.</span></div>
+      <div><i>4</i><b>Analog sensor<small>through the ADC</small></b><span>All eight pressure dividers are read by the 10-bit ADC at 100 Hz.</span></div>
+      <div><i>5</i><b>Serial device<small>I2C or SPI</small></b><span>Both: two IMUs on I2C behind a multiplexer; display and SD card on one SPI bus with separate chip selects.</span></div>
+      <div><i>6</i><b>Complexity<small>beyond Lab 3</small></b><span>Two-leg sensing, on-board gait detection, a six-page interface with an interpolated pressure map, a cadence cue and raw-sector logging in 32 KB of flash and 2 KB of RAM.</span></div>
+      <div><i>7</i><b>Integration<small>one working product</small></b><span>One firmware build runs every function at once. The electronics sit in a printed enclosure, with insoles and IMU straps on a cable harness.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="firmware">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">04</div>
+      <h2>Firmware</h2>
+      <p>One image does everything at once. A 1 ms timer interrupt keeps time, scans the buttons and times the vibration cue. Everything else runs in a cooperative loop in which, in normal running, no step holds the processor for more than a few milliseconds.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Main loop · every pass</span>
+        <ol class="loop">
+          <li><span><b>Buttons</b> · take one event from the queue filled by the interrupt</span></li>
+          <li><span><b>Pressure</b> · every 10 ms read eight channels, update contact state, add a record</span></li>
+          <li><span><b>IMUs</b> · poll each sensor's FIFO in turn; feed calibration and gait detection</span></li>
+          <li><span><b>Recorder</b> · write one sector when 16 records are ready and the card is free</span></li>
+          <li><span><b>Display</b> · draw at most one small piece, 640 pixels or fewer</span></li>
+        </ol>
+      </div>
+      <div class="card">
+        <span class="tag">Memory budget · measured from the build</span>
+        <div class="meter"><div class="lab"><span>Flash</span><b>25,097 / 32,768 bytes</b></div><div class="track"><i style="width:76.6%"></i></div></div>
+        <div class="meter"><div class="lab"><span>RAM, static</span><b>1,464 / 2,048 bytes</b></div><div class="track"><i style="width:71.5%"></i></div></div>
+        <ul>
+          <li>512 bytes of the RAM are the SD card sector buffer.</li>
+          <li>Worst-case stack is estimated at 195 bytes from the compiler's per-function figures, leaving margin in the remaining 584.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sub">How steps are detected</div>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Motion · one detector per leg</span>
+        <h3>Swing and heel strike from the IMU</h3>
+        <ul>
+          <li><b>Swing</b> starts when the shank rate <code>gz</code> falls below −60 °/s; toe-off is timed at the last <code>gz</code> maximum before it.</li>
+          <li><b>Heel strike</b> is the top of the first <code>ay</code> spike above 0.3 g, within 600 ms of the swing slowing.</li>
+          <li>A cycle runs from heel strike to heel strike. Intervals over 5 s, or more than 1.5 times the previous one, are dropped, which removes pauses and turns.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Pressure · one detector per foot</span>
+        <h3>Contact and lift-off from the insole</h3>
+        <ul>
+          <li><b>Contact</b> starts when any sensor rises 40 counts above its zero, and ends when all are below 20 or the foot's load falls under a quarter of that step's peak.</li>
+          <li>A change must hold for three samples. A new contact must rise an eighth of the last peak above the swing minimum, which masks the sensors' slow release.</li>
+          <li>Displayed load is conductance, which is proportional to force.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sub" id="topics">Course topics in the design</div>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Timers</span>
+        <h3>Two timers, two jobs</h3>
+        <ul>
+          <li><b>Timer1</b> in CTC mode: 16 MHz ÷ 64 ÷ 250 gives the 1 ms time base for sampling, timestamps and timeouts.</li>
+          <li><b>Timer2</b> in fast PWM on OC2B drives the motor at 977 Hz.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Interrupts</span>
+        <h3>One short service routine</h3>
+        <ul>
+          <li>The Timer1 compare interrupt counts milliseconds, scans the buttons every 5 ms and times each vibration cue.</li>
+          <li>Everything slow stays in the main loop, which shares data with the interrupt inside atomic blocks.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Architecture &amp; memory</span>
+        <h3>Fitting in 2 KB of RAM</h3>
+        <ul>
+          <li>Screen layouts, the font, text and lookup tables live in flash and are read with <code>pgm_read</code>.</li>
+          <li>The display is drawn by difference: a 152-byte shadow of the text on screen, never a frame buffer.</li>
+          <li>The clock prescaler is set in inline assembly to meet its 4-cycle timing rule.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Signal conditioning</span>
+        <h3>From volts to force</h3>
+        <ul>
+          <li>Divider voltage is converted to conductance by a 59-entry table with interpolation.</li>
+          <li>Zeroing removes each sensor's resting load.</li>
+          <li>Contact detection uses hysteresis and a 20 ms debounce; gyro bias is calibrated on the device.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="gap"></div>
+    <div class="card">
+      <span class="tag">Firmware layout · 16 source files · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/firmware_v7">firmware_v7 in the repository</a></span>
+      <div class="files">
+        <dl>
+          <h3>Configuration</h3>
+          <dt>config.h</dt><dd>every pin and bus choice</dd>
+          <dt>system_init.c</dt><dd>all set-up in one file: clock, timers, I2C, PWM, ADC, SPI, display power-up, IMU and SD card configuration</dd>
+        </dl>
+        <dl>
+          <h3>Application</h3>
+          <dt>main.c</dt><dd>the loop and command dispatch</dd>
+          <dt>ui.c</dt><dd>six pages and the pressure map</dd>
+          <dt>recorder.c</dt><dd>records and sectors</dd>
+        </dl>
+        <dl>
+          <h3>Sensing and gait</h3>
+          <dt>imu_service.c, imu_driver.c</dt><dd>FIFO polling and register access</dd>
+          <dt>calibration.c</dt><dd>gyro bias</dd>
+          <dt>gait_detect.c</dt><dd>swing and heel-strike state machine</dd>
+          <dt>fsr.c</dt><dd>zeroing, conversion, contact</dd>
+        </dl>
+        <dl>
+          <h3>Drivers</h3>
+          <dt>timebase.c, buttons.c</dt><dd>1 ms tick, debounce</dd>
+          <dt>i2c.c, adc.c</dt><dd>bus transfers, conversions</dd>
+          <dt>lcd.c, sd_card.c, motor.c</dt><dd>display, card and motor</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="interface">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">05</div>
+      <h2>Interface and logging</h2>
+      <p>Six pages and two buttons. The left half of each page is the left foot. These images are produced by the firmware's own drawing code, run on a PC against a model of the display.</p>
+    </div>
+    <div class="screens">
+      <figure><div class="lcd"><img src="assets/screen_live.png" alt="Live page: left foot in stance, right foot in swing, stride counts 42 and 41, cadence 108 and 110 steps per minute."></div><figcaption><b>Live</b> · gait phase, strides, cadence and last cycle for each foot</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_stats.png" alt="Stats page: strides, cycles, mean cycle time, stance percentage and missed detections for left and right."></div><figcaption><b>Stats</b> · session totals and averages</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_sensor.png" alt="Sensor page: both IMUs ready, with bias, sample rate, error count and live readings."></div><figcaption><b>Sensor</b> · IMU health, calibration and live readings</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_fsr.png" alt="Pressure page: four readings per foot for toe, medial, lateral and heel, with contact state."></div><figcaption><b>Pressure</b> · eight readings and foot contact</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_map.png" alt="Pressure map in mid-step: the left heel and the right big toe are red at the centre, fading through orange, yellow and green to blue; the load split below reads 44 to 56."></div><figcaption><b>Pressure map</b> · interpolated from four sensors per foot</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_pacing.png" alt="Pacing page: target cadence 60 steps per minute, vibration cue off."></div><figcaption><b>Pacing</b> · target cadence for the vibration cue</figcaption></figure>
+      <figure><div class="lcd"><img src="assets/screen_record.png" alt="Record page: recording for one minute four seconds, 218 kilobytes saved, no records lost."></div><figcaption><b>Record</b> · start and stop SD card recording</figcaption></figure>
+      <div class="keys">
+        <span class="tag">Two buttons</span>
+        <dl>
+          <dt>A</dt><dd>Next page</dd>
+          <dt>B</dt><dd>Act on the page: calibrate the IMUs, zero the insoles, change the cadence</dd>
+          <dt>Hold B</dt><dd>Start or stop the cue or a recording; switch to the pressure map</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="sub">Recording to the SD card</div>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">One record · 32 bytes · every 10 ms</span>
+        <div class="bytes" aria-hidden="true">
+          <div style="grid-column:span 4;background:#1c2a6e">time</div>
+          <div style="grid-column:span 16;background:#1a7fb0">8 × pressure</div>
+          <div style="grid-column:span 8;background:#23a06e">2 × gz, ay</div>
+          <div style="background:#c79a12" title="flags">f</div>
+          <div style="background:#d87a23" title="lost count">l</div>
+          <div style="background:#c8452f" title="session">s</div>
+          <div style="background:#15171c" title="marker">m</div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#1c2a6e"></i>time in ms</span>
+          <span><i style="background:#1a7fb0"></i>raw ADC, both feet</span>
+          <span><i style="background:#23a06e"></i>shank rate and acceleration</span>
+          <span><i style="background:#c79a12"></i>contact and swing flags</span>
+          <span><i style="background:#d87a23"></i>records lost so far</span>
+          <span><i style="background:#c8452f"></i>session number</span>
+          <span><i style="background:#15171c"></i>marker</span>
+        </div>
+        <ul>
+          <li><b>No file system and no library.</b> The firmware talks to the card in SPI mode and writes 512-byte sectors of sixteen records.</li>
+          <li><b>The card is never waited on.</b> A sector is handed over in about 1 ms; if the card is still busy when the next one is full, records are dropped and counted, never silently.</li>
+        </ul>
+      </div>
+      <div>
+        <pre><span class="c"># on the PC, with the card in a reader</span>
+python read_sd_card.py
+
+<span class="c"># columns of the CSV it writes</span>
+t_ms,t_s,L_heel_raw,L_med_raw,L_lat_raw,L_toe_raw,
+R_heel_raw,R_med_raw,R_lat_raw,R_toe_raw,
+L_gz_dps,L_ay_g,R_gz_dps,R_ay_g,
+L_contact,R_contact,L_swing,R_swing,
+fsr_zeroed,L_imu_new,R_imu_new,lost</pre>
+        <p class="cap">Eight load columns are added when the insoles were zeroed before the recording started. About 3.2 KB per second, or 11.5 MB per hour; each new recording overwrites the previous one.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="srs">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">06</div>
+      <h2>Software requirements</h2>
+      <p>The seven software requirements of the proposal, how each was tested, and what the numbers say.</p>
+    </div>
+    <div class="verdict">
+      <div class="tally">
+        <div class="c-met"><b>3</b><span>met</span></div>
+        <div class="c-part"><b>3</b><span>partly met</span></div>
+        <div class="c-swap"><b>1</b><span>replaced</span></div>
+      </div>
+      <p><b>Calibration, the cadence cue, the display and the controls work as specified.</b> Gait timing falls short of proof: heel strikes are found for 96–98 % of swings and the mean cycle is within 16 ms of a metronome, but toe-off is confirmed 158–219 ms late against a 150 ms limit, and no video reference was recorded, so precision and recall are not established.</p>
+    </div>
+
+    <div class="spec">
+      <div class="spec-head"><span>Requirement</span><span>How it was tested</span><span>Result</span><span>Status</span></div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-01</span><h3>Calibration</h3><p>Calibrate within 20 s, with a separate zero for every pressure sensor; no measurement before calibration succeeds.</p></div>
+        <div>Five insole zeroings and five gyro calibrations in a row, on video. Bias checked on 1,130 stationary samples.</div>
+        <div><b>Zeroing takes 1 s and gyro calibration 8 s</b>, 5 of 5 each, with the same bias every time. Residual bias is at most 0.002 °/s. A calibration with motion is rejected. Contact and gait detection stay off until calibrated; the recorder is not locked, but flags every record.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-02</span><h3>Gait events</h3><p>Initial contact and lift-off with at least 90 % precision and recall and at most 150 ms mean latency, at slow, normal and fast walking.</p></div>
+        <div>Metronome walking at 60, 80 and 100 steps/min, ten straight passes each (457 s). Every IMU frame was logged and run through the detector. No video reference.</div>
+        <div><b>A heel strike was found for 190 of 198 swings (96 %)</b>, confirmed 10 ms after the spike; 469 of 479 (98 %) in three earlier sessions. <b>No event in 256 s</b> of standing still. Toe-off is confirmed 158–219 ms after the event on average, against the 150 ms limit. Precision and recall against video were not measured.</div>
+        <div class="chip c-part">Partly met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-03</span><h3>Phase durations</h3><p>Cycle, stance and swing durations with a mean absolute error of at most 100 ms.</p></div>
+        <div>The same recordings: mean cycle against the metronome period, over 60, 50 and 50 cycles.</div>
+        <div><b>Mean cycle 1990, 1516 and 1212 ms against 2000, 1500 and 1200 ms</b>, within 16 ms. Stance share 63, 59 and 57 %. Stance and swing have no independent reference, and the pressure-based stance share read as high as 88 % on the final device.</div>
+        <div class="chip c-part">Partly met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-04</span><h3>Rhythmic cue</h3><p>Selectable cue rates including 60, 90 and 120 per minute, started and stopped by the user. Acceptance was made functional at the MVP review.</p></div>
+        <div>The target is stepped on the Pacing page with the motor running; the operator feels each cue.</div>
+        <div><b>13 rates from 60 to 180 per minute</b> in steps of 10. Rate changes, wrap-around and start/stop work while sensing and display continue (<a href="#video" data-seek="93.2">video, 1:33</a>). Each cue is a 150 ms pulse timed by the 1 ms interrupt. Interval error was not measured on the final build.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-05</span><h3>Display and controls</h3><p>The display updates at least twice per second; debounced buttons run calibration, start/stop and cue settings without a restart.</p></div>
+        <div>Timing constants in the firmware; every function operated from the two buttons in one power-up (<a href="#video" data-seek="16.4">video, 0:16</a>).</div>
+        <div><b>Live values are rechecked every 200 ms, five times per second.</b> Buttons are sampled every 5 ms in the timer interrupt, with a 30 ms debounce and an 800 ms long press. Page changes, both calibrations, cue settings and recording run without a restart.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-06</span><h3>Serial records</h3><p>Timestamped records over UART for five minutes with none missing or malformed.</p></div>
+        <div>Sequence numbers of a whole capture from the Sprint 2 build.</div>
+        <div><b>66,718 consecutive frames (10.8 min)</b> with none missing or malformed. The final build has no UART: removing it freed about 7 KB of flash for the SD recorder, which now carries the data.</div>
+        <div class="chip c-swap">Replaced</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">SRS-07</span><h3>On-device storage</h3><p>Store at least ten minutes of records and retrieve them afterwards; indicate a full memory.</p></div>
+        <div>Record on the device, move the card to a PC and read the raw sectors with <code>read_sd_card.py</code>.</div>
+        <div>An SD card took the place of SPI flash. <b>84 s recorded and read back: 8,404 records, none lost.</b> Ten minutes needs 1.9 MB. A ten-minute run and a full card were not tested; a failed write stops the recording with an error on screen.</div>
+        <div class="chip c-part">Partly met</div>
+      </div>
+    </div>
+    <p class="note"><b>About the builds.</b> Evidence tagged Sprint 1, Sprint 2 or MVP comes from the single-IMU builds of November, whose serial logs are in the repository. The final build adds the second IMU and SD recording, lowers the gait thresholds from −100 °/s and 0.5 g to −60 °/s and 0.3 g to catch slower steps, and drops the serial link. The lower thresholds were not re-measured; one walk on the final device showed a single implausible 0.48 s cycle.</p>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · SRS-01</span>
+        <h3>Calibration, repeated five times</h3>
+        <p>Each calibration was run five times in a row and filmed. <b>All ten runs succeed</b>: about 1 s per zeroing and 8 s per gyro calibration, against a 20 s limit, and the gyro bias is the same each time (0.54, −0.35, −0.22 °/s). The final build calibrates both IMUs in the same 8 s.</p>
+      </div>
+      <div class="shots three">
+        <figure><video src="assets/ev_gyro_cal_x5.mp4" poster="assets/ev_gyro_cal_x5.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>Gyro calibration × 5.</b> Settle 3 s, collect 5 s, then Ready with the bias shown.</figcaption></figure>
+        <figure><video src="assets/ev_fsr_zero_x5.mp4" poster="assets/ev_fsr_zero_x5.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>Insole zeroing × 5.</b> About 1 s each. The right-foot inputs were not yet connected.</figcaption></figure>
+        <figure><div class="plot"><img class="zoom" src="assets/ev_gyro_bias.png" alt="Three panels, one per gyro axis: the raw stationary signal sits at +0.64, −0.50 and −0.35 degrees per second, the corrected signal at zero."></div><figcaption><span class="build">Sprint 1 log</span><b>Bias before and after correction.</b> Stationary means of +0.644, −0.500 and −0.347 °/s become +0.001, −0.002 and +0.001 °/s.</figcaption></figure>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · SRS-02 and SRS-03</span>
+        <h3>Gait events and cycle time against a metronome</h3>
+        <p>One team member walked ten straight passes at each of three metronome rates with the IMU above the ankle. The board streamed every frame at 103 Hz with none missing. The counts below come from the detector's reference implementation run on those frames; on a separate recording the firmware's own output matched it record for record (43 events, 10 cycles).</p>
+      </div>
+      <div class="shots even">
+        <figure><div class="plot"><img class="zoom" src="assets/ev_gait_detected.png" alt="Fifteen seconds of shank rate and acceleration with detected toe-off, mid-swing peak and heel strike marked on six strides; a final soft step has no heel-strike spike."></div><figcaption><span class="build">Sprint 2 logs</span><b>Detector output on 15 s at 80 steps/min.</b> The early bump with no swing before it is ignored; the soft last step has no spike and is counted as missed.</figcaption></figure>
+        <figure><div class="plot"><img class="zoom" src="assets/ev_gait_speeds.png" alt="Mean stride at three cadences: swing peaks of −199, −280 and −364 degrees per second and heel-strike spikes of 1.4, 2.4 and 3.9 g, all beyond the thresholds."></div><figcaption><span class="build">Sprint 2 logs</span><b>Mean stride at the three cadences.</b> Even the slowest peaks (−199 °/s, 1.4 g) are about twice the thresholds used here.</figcaption></figure>
+      </div>
+      <div class="gap" style="height:18px"></div>
+      <div class="scroll">
+        <table class="mini">
+          <thead><tr><th>Metronome</th><th class="n">Swings</th><th class="n">Heel strikes</th><th class="n">Cycles</th><th class="n">Mean cycle</th><th class="n">Target</th><th class="n">Stance share</th><th class="n">Toe-off confirmed after</th></tr></thead>
+          <tbody>
+            <tr><td>60 steps/min</td><td class="n">72</td><td class="n">70</td><td class="n">60</td><td class="n">1990 ms</td><td class="n">2000 ms</td><td class="n">63 %</td><td class="n">219 ms</td></tr>
+            <tr><td>80 steps/min</td><td class="n">66</td><td class="n">60</td><td class="n">50</td><td class="n">1516 ms</td><td class="n">1500 ms</td><td class="n">59 %</td><td class="n">183 ms</td></tr>
+            <tr><td>100 steps/min</td><td class="n">60</td><td class="n">60</td><td class="n">50</td><td class="n">1212 ms</td><td class="n">1200 ms</td><td class="n">57 %</td><td class="n">158 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="links">Data: <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/tree/main/sprint2/evidence/run_20261119_220509">walking logs</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/results.txt">recomputed numbers</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/check_evidence.py">the script that recomputes them</a></p>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · SRS-07</span>
+        <h3>A recording read back from the card</h3>
+        <p>A test recording made on the final build, with the right-side sensors exercised by hand, was read on a PC from the card's raw sectors. <b>Every record is there.</b> The presses before zeroing at 22.3 s raise no contact flag and those after it do, which also shows the calibration interlock of SRS-01.</p>
+      </div>
+      <div class="shots wide">
+        <figure><div class="plot"><img class="zoom" src="assets/ev_sd_recording.png" alt="Four stacked plots from the recording: four pressure channels with presses and contact flags, shank rate with swing flags, acceleration, and the time between consecutive records, which stays near 10 ms."></div><figcaption><span class="build">Final build</span><b>84 seconds from the SD card.</b> Pressure channels with contact flags, shank rate with swing flags, acceleration, and the spacing of consecutive records.</figcaption></figure>
+        <div>
+          <dl class="facts">
+            <div><dt>Duration</dt><dd>84.0 s</dd></div>
+            <div><dt>Records read back</dt><dd>8,404</dd></div>
+            <div><dt>Records lost</dt><dd>0</dd></div>
+            <div><dt>Mean spacing</dt><dd>10.0 ms</dd></div>
+            <div><dt>Spacing range</dt><dd>7–14 ms</dd></div>
+            <div><dt>Exactly 10 ms apart</dt><dd>88 %</dd></div>
+            <div><dt>Size on the card</dt><dd>269 KB</dd></div>
+          </dl>
+          <p class="links">Data: <a href="data/gaitsense_001_20261203_165111.csv">the CSV (587 KB)</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/firmware_v7/read_sd_card.py">read_sd_card.py</a><br>On the device: <a href="#video" data-seek="121.6">Record page in the video, 2:01</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hrs">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">07</div>
+      <h2>Hardware requirements</h2>
+      <p>The eight hardware requirements of the proposal, how each was tested, and what was and was not measured.</p>
+    </div>
+    <div class="verdict">
+      <div class="tally">
+        <div class="c-met"><b>4</b><span>met</span></div>
+        <div class="c-part"><b>2</b><span>partly met</span></div>
+        <div class="c-open"><b>2</b><span>not measured</span></div>
+      </div>
+      <p><b>Sensing, the shared bus and the haptic cue work as specified, with data.</b> What is missing is measurement, not function: the supply rails were never put on an oscilloscope, the main unit was never weighed, and endurance was timed only on USB power with the earlier build.</p>
+    </div>
+
+    <div class="spec">
+      <div class="spec-head"><span>Requirement</span><span>How it was tested</span><span>Result</span><span>Status</span></div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-01</span><h3>Pressure channels</h3><p>Four independently readable sensors per insole; loaded and unloaded readings at least five noise standard deviations apart.</p></div>
+        <div>Each of four sensors pressed for 13–17 s on the bench, with 42 s of unloaded data. Right insole checked in an SD recording.</div>
+        <div><b>Unloaded reading is 0 in all 180 samples; pressed means are 495–591 counts</b>, while the other three channels stay at 0. With a 1-count noise floor the separation is at least 495, against 5 required. The right insole's channels also read 0 unloaded and peak at 714–792.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-02</span><h3>Motion sensor</h3><p>IMU mounted in a documented orientation, giving three-axis acceleration and angular rate during walking.</p></div>
+        <div>Known-axis flexion test, then 12 walking logs checked for rate, gaps, bus errors and clipping.</div>
+        <div>x points up the shank (+0.95 g) and rotation is about z. <b>103 Hz in every log with no bus error</b>; 11 of 12 logs hold every frame. Peaks of 4.44 g and 549 °/s sit inside the ±8 g and ±1000 °/s ranges. The final unit reads two IMUs at 102 and 103 Hz with 0 errors.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-03</span><h3>Shared SPI bus</h3><p>Display and storage communicate reliably on one SPI bus with separate chip selects.</p></div>
+        <div>Record to the card while the display keeps updating, then read the card on a PC.</div>
+        <div>Display (chip select PB2) and SD card (PD4) share clock and data lines. <b>8,404 records were written with the screen live and read back intact.</b> An SD card stands in for SPI flash; no logic-analyser capture was taken.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-04</span><h3>Haptic cue</h3><p>ERM coin motor with a MOSFET driver; cues clearly felt while sensing and display run.</p></div>
+        <div>The operator feels each cue at the tested rates with the display and IMU active.</div>
+        <div><b>Every cue was clearly felt and none was missed</b> (operator check, 25 November). The motor is driven by Timer2 PWM on PD3 through an IRLB3813 with a flyback diode.</div>
+        <div class="chip c-met">Met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-05</span><h3>Supply and logic levels</h3><p>All rails and bus levels within component limits under full load.</p></div>
+        <div>Not measured.</div>
+        <div>The rails were never put on an oscilloscope. Indirect evidence only: no I2C error in any walking log, and no reset in the 33-minute run.</div>
+        <div class="chip c-open">Not measured</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-06</span><h3>Endurance</h3><p>30 minutes of continuous operation on the wearable supply without a reset.</p></div>
+        <div>Board left running on USB power; video of the 33rd minute.</div>
+        <div><b>33 minutes without a reset</b>; calibration, pressure readings and gait detection still worked at the end. MVP build on USB power, not repeated on the final build or timed on a battery.</div>
+        <div class="chip c-part">Partly met</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-07</span><h3>Mass and mounting</h3><p>Main unit of at most 250 g that stays secure through a 100-cycle walk.</p></div>
+        <div>Not measured.</div>
+        <div>The unit was not weighed. In the recorded walk tests it was carried by hand; the enclosure's strap lugs were not yet in use.</div>
+        <div class="chip c-open">Not measured</div>
+      </div>
+      <div class="spec-row">
+        <div class="what"><span class="id">HRS-08</span><h3>Leads and connectors</h3><p>Leads stay continuous after walking; nothing rigid or exposed under the foot.</p></div>
+        <div>Inspection of the insoles; all channels read on the assembled device.</div>
+        <div>Only the flat sensors and their taped leads lie under the foot, and all eight channels read on the assembled device (<a href="#video" data-seek="87">video, 1:27</a>). Continuity after a 100-cycle walk was not measured.</div>
+        <div class="chip c-part">Partly met</div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · HRS-01</span>
+        <h3>Each pressure channel, pressed in turn</h3>
+        <p>Four sensors were wired to ADC0–ADC3 through the 68 kΩ dividers and pressed one at a time. <b>An unloaded channel reads exactly 0</b>, so the measured noise is zero and one count is used as the floor.</p>
+      </div>
+      <div class="shots even">
+        <figure><div class="plot"><img class="zoom" src="assets/ev_fsr_press.png" alt="Four panels, one per sensor: each reading rises to about 500 to 600 counts while its sensor is pressed and is zero otherwise; shaded bands mark the unloaded windows."></div><figcaption><span class="build">Sprint 2 bench</span><b>One press per sensor.</b> Shaded bands are the unloaded windows; no channel moves when another is pressed.</figcaption></figure>
+        <div>
+          <div class="scroll">
+            <table class="mini">
+              <thead><tr><th>Sensor</th><th class="n">Pressed mean</th><th class="n">SD</th><th class="n">Unloaded</th><th class="n">Others</th></tr></thead>
+              <tbody>
+                <tr><td>Heel</td><td class="n">536</td><td class="n">66</td><td class="n">0</td><td class="n">0</td></tr>
+                <tr><td>Medial forefoot</td><td class="n">495</td><td class="n">48</td><td class="n">0</td><td class="n">0</td></tr>
+                <tr><td>Lateral forefoot</td><td class="n">591</td><td class="n">67</td><td class="n">0</td><td class="n">0</td></tr>
+                <tr><td>Big toe</td><td class="n">520</td><td class="n">26</td><td class="n">0</td><td class="n">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="cap">ADC counts, 0–1023. “Others” is the largest reading on the three sensors not being pressed. Standing on one leg on the loose sensors gave up to 661 counts.</p>
+          <p class="links">Data: <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/press_test.log">press test log</a> · <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/sprint2/evidence/fsr/single_leg_stance.log">single-leg stance log</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · HRS-02</span>
+        <h3>IMU orientation and signal quality while walking</h3>
+        <p>The breakout lies flat on a strap just above the ankle, on the outer side of the leg. Each axis was checked against a known motion before the walking logs were recorded. The swing and heel-strike signals themselves are shown under SRS-02 above.</p>
+      </div>
+      <div class="shots side">
+        <figure><img class="photo zoom" src="assets/photo_imu_axes.jpg" alt="The IMU breakout on its elastic strap, with the x, y and z axes printed on the board."><figcaption><b>Mounting.</b> The axes printed on the breakout give the orientation when worn.</figcaption></figure>
+        <div>
+          <div class="scroll">
+            <table class="mini">
+              <thead><tr><th>Axis</th><th>When worn</th><th>Check</th></tr></thead>
+              <tbody>
+                <tr><td>+x</td><td>Up, along the shank</td><td>Reads +0.95 g with the leg upright</td></tr>
+                <tr><td>+y</td><td>Forward, toward the toes</td><td>Positive spike at heel strike</td></tr>
+                <tr><td>+z</td><td>Outward, away from the leg</td><td>Flexing the leg: 29.7 °/s RMS on z, against 4.5 and 3.7 on x and y</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <dl class="facts" style="margin-top:18px">
+            <div><dt>Sample rate in 12 walking logs</dt><dd>103 Hz</dd></div>
+            <div><dt>Bus errors while walking</dt><dd>0</dd></div>
+            <div><dt>Largest readings</dt><dd>4.44 g, 549 °/s</dd></div>
+            <div><dt>Configured ranges</dt><dd>±8 g, ±1000 °/s</dd></div>
+          </dl>
+          <p class="links">Data: <a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25/blob/main/mvp/evidence/results.txt">recomputed numbers, sections 1, 8 and 9</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="proof">
+      <div class="proof-head">
+        <span class="tag">Proof · HRS-03, HRS-04 and HRS-06</span>
+        <h3>Bus sharing, haptics and endurance on video</h3>
+        <p>Three behaviours that are easier to show than to plot: the display staying live while the card is written, the motor following the selected cadence, and the board still working after 33 minutes.</p>
+      </div>
+      <div class="shots three">
+        <figure><video src="assets/record.mp4" poster="assets/record.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">Final build</span><b>HRS-03 · one SPI bus.</b> The Record page counts saved kilobytes while sectors go to the card; lost stays 0.</figcaption></figure>
+        <figure><video src="assets/ev_motor.mp4" poster="assets/ev_motor.jpg" controls playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>HRS-04 · vibration cue.</b> Rate changes, the wrap from 180 to 60 and start/stop, with display and IMU active. With sound.</figcaption></figure>
+        <figure><video src="assets/ev_run_33min.mp4" poster="assets/ev_run_33min.jpg" controls muted playsinline preload="none"></video><figcaption><span class="build">MVP build</span><b>HRS-06 · 33rd minute.</b> The run timer passes 33:00 while calibration, pressure and gait pages are exercised.</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="conclusion">
+  <div class="wrap">
+    <div class="head">
+      <div class="num">08</div>
+      <h2>Conclusion</h2>
+      <p>GaitSense ended as a complete instrument: one firmware image that senses both legs, shows the result, cues the wearer and logs the data. Its function is proven; the accuracy of its gait timing is not yet.</p>
+    </div>
+    <div class="reflect">
+      <div class="card">
+        <span class="tag">What went well</span>
+        <h3>A whole instrument on an 8-bit MCU</h3>
+        <ul>
+          <li>Both feet, live display, cue and logging fit in 25.1 KB of flash and 1.46 KB of RAM.</li>
+          <li>One cooperative loop with a 1 ms interrupt kept every function responsive without an RTOS.</li>
+          <li>We are proudest of the pressure map: a smooth footprint interpolated on the device from four sensors per foot.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">What we learned</span>
+        <h3>Budgets and blocking</h3>
+        <ul>
+          <li>Budget flash and RAM before adding features. The serial link and the recorder together would have filled about 99 % of the 32 KB, so one had to go.</li>
+          <li>On a single loop, every driver must return within milliseconds. Not waiting became the rule for I2C, the display and the SD card alike.</li>
+          <li>Thresholds taken from recorded data held up. The ones we later lowered by estimate produced a false cycle.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">What changed</span>
+        <h3>From the proposal to the device</h3>
+        <ul>
+          <li>One foot became two: a second IMU behind an I2C multiplexer, with I2C moved to the second bus to free all eight ADC inputs.</li>
+          <li>SPI flash became the SD slot on the display, the LRA became an ERM coin motor, and the LED cue was dropped.</li>
+          <li>The serial link and PC dashboard left the final build to make room for the recorder.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Obstacles we did not expect</span>
+        <h3>Sensors that misbehave</h3>
+        <ul>
+          <li>The pressure sensors release slowly, over 0.5–1 s, which created false contacts until lift-off was tied to a quarter of each step's peak.</li>
+          <li>A foot set down softly gives no heel-strike spike, so the IMU alone missed 8 of 198 steps.</li>
+          <li>Eight analog inputs collided with the default I2C pins, and standing loads alone saturate the pressure map's colour scale.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">What we would do differently</span>
+        <h3>Measure earlier</h3>
+        <ul>
+          <li>Record a video-referenced walk early. Our accuracy numbers rest on a metronome, so precision, recall and stance error stayed unproven.</li>
+          <li>Freeze the mechanical design sooner, leaving time to belt-mount the unit, weigh it and measure the supply rails.</li>
+          <li>Keep a debug channel or pick a larger MCU: once the UART was gone, tuning could only be done from the screen and the card.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Next steps</span>
+        <h3>From working to validated</h3>
+        <ul>
+          <li>Tune the thresholds from SD recordings, add a minimum-cycle check and validate against video.</li>
+          <li>Fuse the two detectors: use pressure contact to time toe-off and to catch soft landings.</li>
+          <li>Raise the map's full scale fourfold, and check the lift-off rule behind the high stance share.</li>
+          <li>Belt-mount the unit, strap the harness, cover the IMUs and add I2C bus recovery.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>GaitSense</b> · Team 25 · Jian Dang, Changyuan Lin, Yiyu Lu<br>ESE 5190 Smart Devices, University of Pennsylvania, Fall 2026</div>
+    <div>Source, logs, proposal and sprint reviews:<br><a href="https://github.com/upenn-embedded/ese5190f26-final-project-t25">github.com/upenn-embedded/ese5190f26-final-project-t25</a></div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" hidden><img alt=""><p></p></div>
+
+<script>
+  (function () {
+    var demo = document.getElementById('demo');
+
+    // Chapter buttons and "video, m:ss" links jump to that point of the demo video.
+    function seek(seconds) {
+      demo.currentTime = seconds;
+      var started = demo.play();
+      if (started && started.catch) started.catch(function () {});
+    }
+    document.querySelectorAll('.chapters button').forEach(function (button) {
+      button.addEventListener('click', function () { seek(parseFloat(button.dataset.t)); });
+    });
+    document.querySelectorAll('a[data-seek]').forEach(function (link) {
+      link.addEventListener('click', function () { seek(parseFloat(link.dataset.seek)); });
+    });
+
+    // Only one video plays at a time.
+    var videos = document.querySelectorAll('video');
+    videos.forEach(function (video) {
+      video.addEventListener('play', function () {
+        videos.forEach(function (other) { if (other !== video) other.pause(); });
+      });
+    });
+
+    // Photos and plots open enlarged.
+    var box = document.getElementById('lightbox');
+    document.querySelectorAll('img.zoom').forEach(function (image) {
+      image.addEventListener('click', function () {
+        box.querySelector('img').src = image.currentSrc || image.src;
+        box.querySelector('p').textContent = image.alt;
+        box.hidden = false;
+      });
+    });
+    box.addEventListener('click', function () { box.hidden = true; });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') box.hidden = true; });
+
+    // Mark the section being read in the top bar.
+    if ('IntersectionObserver' in window) {
+      var links = {};
+      document.querySelectorAll('#nav a').forEach(function (link) { links[link.getAttribute('href').slice(1)] = link; });
+      var watcher = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          Object.keys(links).forEach(function (id) { links[id].classList.toggle('on', id === entry.target.id); });
+        });
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      document.querySelectorAll('main section').forEach(function (section) { watcher.observe(section); });
+    }
+  })();
+</script>
+</body>
+</html>
