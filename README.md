@@ -1015,6 +1015,7 @@ GaitSense ended as a complete instrument: one firmware image that senses both le
 - Fuse the two detectors: use pressure contact to time toe-off and to catch soft landings.
 - Raise the map's full scale fourfold and refine the lift-off rule.
 - Belt-mount the unit, strap the harness, cover the IMUs and add I²C bus recovery.
+- Add Power Management system, Replace the power bank.
 
 ## References
 
